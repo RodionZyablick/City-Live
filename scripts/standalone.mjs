@@ -1,0 +1,62 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { build } from 'vite'
+
+const read = (file) => readFileSync(file, 'utf8')
+function dataUri(file, type) {
+  return 'data:' + type + ';base64,' + readFileSync(file).toString('base64')
+}
+
+const city = JSON.parse(read('content/poltava/city.json'))
+const media = {}
+for (const { file } of Object.values(city.photos)) {
+  media[file] = dataUri('frontend/public/media/poltava/images/' + file, 'image/webp')
+}
+
+function embedFont(family) {
+  const directory = 'node_modules/@fontsource-variable/' + family + '/'
+  const faces = read(directory + 'index.css').match(/@font-face\s*{[^}]+}/g)
+  return faces
+    .filter((face) => /-(latin|cyrillic)-wght-normal/.test(face))
+    .map((face) =>
+      face.replace(
+        /url\(\.\/([^)]+)\)/,
+        (_, file) => 'url(' + dataUri(directory + file, 'font/woff2') + ')',
+      ),
+    )
+    .join('\n')
+}
+
+// Bundle the same scene module as the Vite app, including its imports.
+const result = await build({
+  configFile: false,
+  publicDir: false,
+  build: {
+    write: false,
+    lib: { entry: 'frontend/src/view.js', name: 'CityLive', formats: ['iife'] },
+    rollupOptions: { output: { inlineDynamicImports: true } },
+  },
+})
+const script = result[0].output.find((item) => item.type === 'chunk').code
+const fonts = ['lora', 'manrope', 'inter'].map(embedFont).join('\n')
+const notices = read('frontend/public/THIRD-PARTY-NOTICES.txt').replaceAll('-->', '--&gt;')
+const html = `<!doctype html>
+<html lang="uk">
+<head>
+<!--
+${notices}
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CityLive — Полтава</title>
+<style>${fonts}\n${read('frontend/src/style.css')}</style>
+</head>
+<body>
+${read('frontend/src/scene.html')}
+<script>
+${script}
+CityLive.mount(document,${JSON.stringify(city)},${JSON.stringify(media)})
+</script>
+</body>
+</html>`
+writeFileSync('index.html', html)
+console.log('index.html', Buffer.byteLength(html), 'bytes')

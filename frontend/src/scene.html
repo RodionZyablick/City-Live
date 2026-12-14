@@ -1,0 +1,95 @@
+<main id="trip" tabindex="0" aria-label="Подорож Полтавою">
+  <div class="track">
+    <section id="frame">
+      <div id="sky" data-time="2">
+        <img id="horizon" alt="" />
+        <div class="sunlight"></div>
+      </div>
+      <canvas id="model" aria-label="Біла альтанка, просторова реконструкція"></canvas>
+      <img id="photo" fetchpriority="high" alt="" />
+      <div id="shade"></div>
+      <header>
+        <button class="brand" data-to="0" aria-label="CityLive">
+          <svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true">
+            <circle cx="22" cy="22" r="16" fill="none" stroke="currentColor" stroke-width="1.3" />
+            <path d="M22 0 25.4 18.6 44 22 25.4 25.4 22 44 18.6 25.4 0 22 18.6 18.6Z" fill="currentColor" />
+            <path d="M11 11 22 18 33 11 26 22 33 33 22 26 11 33 18 22Z" fill="currentColor" />
+            <circle cx="22" cy="22" r="3.2" fill="#163b33" />
+          </svg>
+          CityLive
+        </button>
+        <button id="location" data-panel="city">
+          <i data-icon="pin"></i>Полтава<i data-icon="chevron"></i>
+        </button>
+        <nav aria-label="Подорож">
+          <button data-to="1" id="toMap" aria-label="Карта">
+            <i data-icon="map"></i><span>Карта</span>
+          </button>
+          <button id="like" aria-label="Додати до обраного" aria-pressed="false">
+            <i data-icon="heart"></i>
+          </button>
+          <button id="menu" data-panel="guide" aria-label="Меню">
+            <span>Меню</span><i data-icon="menu"></i>
+          </button>
+        </nav>
+      </header>
+      <div id="hero">
+        <div class="kicker">Україна</div>
+        <h1 aria-label="Полтава"></h1>
+        <div class="sub">Місто, яке варто відчути</div>
+        <button class="cta" data-to=".69">Почати подорож <i data-icon="arrow"></i></button>
+      </div>
+      <div id="caption">
+        <small>ІВАНОВА ГОРА</small>
+        <h2>Біла альтанка</h2>
+        <button data-panel="history">Історія місця <i data-icon="arrow"></i></button>
+      </div>
+      <div id="spots"></div>
+      <div id="tools">
+        <button id="light" title="Змінити освітлення">
+          <i data-icon="sun"></i><span aria-live="polite">Захід</span>
+        </button>
+        <button id="closer" title="Наблизити">+</button><button id="farther" title="Віддалити">−</button>
+        <button id="reset" title="Вихідний ракурс">↺</button>
+        <button id="full" title="На весь екран"><i data-icon="full"></i></button>
+      </div>
+      <div id="map">
+        <div id="tiles"></div>
+        <canvas id="plan"></canvas>
+        <div id="route"></div>
+        <div id="mapButtons">
+          <button id="perspective" hidden title="Змінити перспективу">2D</button>
+          <button id="zoomIn" title="Збільшити карту">+</button>
+          <button id="zoomOut" title="Зменшити карту">−</button>
+          <button id="center" title="Показати обидва місця">↺</button>
+        </div>
+        <div id="mapLabel">N ↑ &nbsp; · &nbsp; <span>Схема</span></div>
+        <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+          >© OpenStreetMap contributors</a
+        >
+      </div>
+      <footer>
+        <div class="status">
+          <a id="temp" href="https://open-meteo.com/" target="_blank" rel="noopener"></a>
+          <span id="clock"></span>
+          <button id="format" data-panel="credits" aria-label="Про світлини й джерела">
+            <i data-icon="info"></i><span></span>
+          </button>
+        </div>
+        <button id="next"><i data-icon="arrow"></i><span>Гортайте вниз</span></button>
+        <div class="progress">
+          <button id="prev" aria-label="Попередня сцена"><i data-icon="left"></i></button>
+          <b>01</b>
+          <div class="rail"><div></div></div>
+          05
+          <button id="forward" aria-label="Наступна сцена"><i data-icon="right"></i></button>
+        </div>
+      </footer>
+      <div id="toast" role="status"></div>
+      <dialog id="panel" aria-labelledby="panelTitle">
+        <button id="close" aria-label="Закрити">×</button>
+        <div id="article"></div>
+      </dialog>
+    </section>
+  </div>
+</main>

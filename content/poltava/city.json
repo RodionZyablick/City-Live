@@ -1,0 +1,85 @@
+{
+  "name": "Полтава",
+  "country": "Україна",
+  "zone": "Europe/Kyiv",
+  "place": "Біла альтанка",
+  "locations": [
+    {
+      "name": "Біла альтанка",
+      "lat": 49.581518,
+      "lon": 34.569579,
+      "copy": "З краю Іванової гори видно долину Ворскли. Саме тут, на місці Подільського бастіону, 1909 року з’явилася перша альтанка.",
+      "url": "https://www.visitpoltava.com/uk/historydata/view?id=38"
+    },
+    {
+      "name": "Музей-садиба Івана Котляревського",
+      "lat": 49.581627,
+      "lon": 34.568332,
+      "copy": "На Соборному майдані, 3 розташований меморіальний комплекс Івана Котляревського. Музей-садибу відкрили 5 вересня 1969 року.",
+      "url": "https://commons.wikimedia.org/wiki/Category:Memorial_Complex_of_I.P.Kotlyarevsky"
+    }
+  ],
+  "details": [
+    {
+      "title": "Вісім колон",
+      "tag": "Архітектура",
+      "copy": "Спробуйте роздивитись альтанку згори. Її колони утворюють підкову, кінці якої обернені до Успенського собору. Між колонами відкривається краєвид на долину Ворскли.",
+      "column": 1,
+      "y": 4.25,
+      "photo": "hill"
+    },
+    {
+      "title": "Золоті літери",
+      "tag": "Література",
+      "copy": "На внутрішньому боці над колонами золотом написано рядки з «Наталки Полтавки» Івана Котляревського. «Де згода в сімействі, де мир і тишина…» Садиба письменника зовсім поруч.",
+      "column": 3.5,
+      "y": 7.85,
+      "photo": "frieze"
+    },
+    {
+      "title": "Друге життя",
+      "tag": "Історія",
+      "copy": "Під час Другої світової війни споруду розібрали. У 1954 році альтанку відновили за проєктом архітектора Лева Вайнгорта. Полтавці зберегли для неї першу назву — Біла альтанка.",
+      "column": 6,
+      "y": 2.6,
+      "photo": "panorama"
+    }
+  ],
+  "photos": {
+    "hero": {
+      "file": "lilacs-2738.webp",
+      "alt": "Біла альтанка над квітучим бузком на Івановій горі",
+      "author": "Miletanto",
+      "url": "https://commons.wikimedia.org/wiki/File:RotondaDruzbyNarodiv.jpg",
+      "license": "4.0"
+    },
+    "horizon": {
+      "file": "podil-1920.webp",
+      "alt": "Вечір на Подолі",
+      "author": "Oleh Kushch",
+      "url": "https://commons.wikimedia.org/wiki/File:Podil,_Poltava_(2017-04-11).jpg",
+      "license": "4.0"
+    },
+    "hill": {
+      "file": "hill-960.webp",
+      "alt": "Іванова гора з висоти на заході сонця",
+      "author": "Vnupolit",
+      "url": "https://commons.wikimedia.org/wiki/File:Біла_Альтанка,_%22Ротонда_дружби_народів%22.jpg",
+      "license": "4.0"
+    },
+    "frieze": {
+      "file": "frieze-1440.webp",
+      "alt": "Золотий напис над колонами альтанки",
+      "author": "Avaness",
+      "url": "https://commons.wikimedia.org/wiki/File:Ротонда_дружбы_народов,_г._Полтава.JPG",
+      "license": "3.0"
+    },
+    "panorama": {
+      "file": "altanka-960.webp",
+      "alt": "Біла альтанка та панорама Полтави",
+      "author": "V1snyk",
+      "url": "https://commons.wikimedia.org/wiki/File:Poltava_rotunda.jpg",
+      "license": "4.0"
+    }
+  }
+}

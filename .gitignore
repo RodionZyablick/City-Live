@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.vite/
+.env*
+.tools/
+*.blend1
+*.blend2

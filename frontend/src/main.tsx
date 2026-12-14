@@ -1,0 +1,26 @@
+import { useLayoutEffect, useRef } from 'react'
+import { createRoot } from 'react-dom/client'
+import markup from './scene.html?raw'
+import { mount } from './view.js'
+import city from '../../content/poltava/city.json'
+import '@fontsource-variable/lora'
+import '@fontsource-variable/manrope'
+import '@fontsource-variable/inter'
+import './style.css'
+
+const media = Object.fromEntries(
+  [...Object.values(city.photos).map((photo) => photo.file), 'lilacs-1080.webp', 'lilacs-1920.webp'].map(
+    (file) => [file, '/media/poltava/images/' + file],
+  ),
+)
+
+function Journey() {
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const host = root.current!
+    host.innerHTML = markup
+    return mount(host, city, media)
+  }, [])
+  return <div ref={root} />
+}
+createRoot(document.getElementById('root')!).render(<Journey />)
