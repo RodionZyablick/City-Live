@@ -1,0 +1,315 @@
+import { meshBuilder, pigment, seeded, stride } from './mesh.js'
+import { clamp, mix, smooth, viewCamera } from './engine.js'
+
+// Roughly 18.7 by 9.8 m from OSM way 101576227. The roof, doors, shutters and
+// supports are interpreted from the yard, end-wall and aerial photographs.
+const X = 9.35, Z = 4.9
+const lime = pigment(0xfff8df,1)
+const plinth = pigment(0xd6ae7a,1)
+const timber = pigment(0x673d25,2)
+const oak = pigment(0x875837,2)
+const dark = pigment(0x38251d,2)
+const roof = pigment(0x978376,3)
+const glass = pigment(0x385762,4)
+const paving = pigment(0xcabda3,5)
+const brick = pigment(0xf7e8cb,6)
+const grass = pigment(0x677634,7)
+const leaf = [0x39563a,0x72843c,0x508049,0x85914b,0x466837].map((c)=>pigment(c,8))
+const bloom = [0xc94652,0xf4bb4e,0xffe6ac,0xbd4176,0xe67d39,0xac89d3].map((c)=>pigment(c,9))
+const brass = pigment(0xc18733,10)
+
+export function estateGeometry(lite = false, parts = []) {
+  const m = meshBuilder(parts)
+  const { part, quad, triangle, box, beam, wall, bud } = m
+  const random = seeded(1969)
+  part('Cobblestone terrace')
+  // A bevelled edge keeps the plinth legible when the scene is viewed from above.
+  const outline = [[-10,8],[9.9,8],[12,5.9],[12,-5.7],[10,-7.7],[-10,-7.7],[-12,-5.7],[-12,6]]
+  for (let i=0;i<outline.length;i++) {
+    const [x,z]=outline[i], [u,v]=outline[(i+1)%outline.length]
+    const a=[x,0,z], b=[u,0,v]
+    triangle(a,b,[0,0,0],paving)
+    quad([x,-.32,z],[u,-.32,v],b,a,plinth,.72)
+    quad([.99*x,-.47,.99*z],[.99*u,-.47,.99*v],[u,-.32,v],[x,-.32,z],dark)
+    triangle([.99*u,-.47,.99*v],[.99*x,-.47,.99*z],[0,-.47,0],dark)
+  }
+  part('Limewash and clay base')
+  box(0,.22,0,2*X+.54,.44,2*Z+.58,plinth)
+  box(0,.435,0,2*X+.61,.072,2*Z+.66,plinth)
+  box(0,1.9,0,2*X,2.9,2*Z,lime)
+  box(0,3.34,0,2*X+.27,.16,2*Z+.24,timber)
+
+  const walls = [
+    wall([0,0,Z],0),
+    wall([-X,0,0],-Math.PI/2),
+    wall([0,0,-Z],Math.PI),
+    wall([X,0,0],Math.PI/2),
+  ]
+  function windowFrame({board,point},x,shutterSide=1,open=false) {
+    // A slightly inset sash and a separate exterior shutter cast their own shadows.
+    board(x,1.72,.047,1.22,1.39,.13,dark)
+    board(x,1.72,.12,.99,1.17,.06,glass)
+    board(x,1.7,.162,.055,1.16,.07,lime,.84)
+    board(x,1.72,.164,1.03,.072,.065,oak)
+    for(const side of [-1,1]) {
+      board(x+side*.566,1.706,.145,.118,1.48,.10,timber)
+      board(x,1.72+side*.625,.156,1.14,.093,.097,timber)
+    }
+    board(x,1.02,.17,1.34,.082,.31,oak)
+    const archSteps = lite ? 4 : 10
+    for(let i=0;i<archSteps;i++) {
+      const u = (i/archSteps-.5)*1.23
+      const v = ((i+1)/archSteps-.5)*1.23
+      const curve = (s)=>2.63-.43*s*s
+      quad(point(x+u,2.36,.185),point(x+v,2.36,.185),point(x+v,curve(v),.185),point(x+u,curve(u),.185),timber)
+      quad(point(x+u,curve(u),.185),point(x+v,curve(v),.185),point(x+v,curve(v),0),point(x+u,curve(u),0),oak)
+    }
+    const sx=x+1.16*shutterSide
+    board(sx,1.705,.086,1,1.21,.098,timber)
+    if(!lite) {
+      board(sx,1.705,.14,.84,1.055,.034,oak,.83)
+      for(const side of [-1,1]) {
+        board(sx,1.705+side*.535,.174,1.02,.079,.048,oak)
+        board(sx+side*.45,1.705,.174,.086,1.11,.047,oak)
+        board(x+.691*shutterSide,1.705+side*.374,.198,.265,.069,.063,dark)
+      }
+      if(open) {
+        for(const side of [-1,1])
+          beam(point(x+side*.49,1.77,.195),point(x+side*.49,2.01,.725),.06,.058,oak)
+        beam(point(x-.52,2.01,.725),point(x+.52,2.01,.725),.065,.057,oak)
+        quad(point(x-.47,2.01,.71),point(x+.47,2.01,.71),point(x+.47,1.77,.205),point(x-.47,1.77,.205),glass)
+      }
+    }
+  }
+  part('Shutters and arched casings')
+  const windows = [
+    [-7.65,-4.65,1.62,4.57,7.6],
+    [-3.05,-.52,2.22],
+    [-7.47,-4.38,-1.36,3.06,6.68],
+    [-3.05,-.5,2.25],
+  ]
+  walls.forEach((side,i)=>{
+    windows[i].forEach((x,j) => windowFrame(side,x,i%2 === 0 && j>1 ? -1 : 1,i===1 && j===0))
+  })
+
+  part('Entry and steps')
+  const door = -1.4
+  box(door,1.53,Z+.045,1.78,2.44,.13,dark)
+  box(door,1.55,Z+.132,1.49,2.23,.08,oak)
+  for(const side of [-1,1]) {
+    box(door+side*.824,1.55,Z+.18,.12,2.4,.159,timber)
+    for (const y of [1.09,2.08]) {
+      box(door+side*.365,y,Z+.19,.59,.79,.05,timber)
+      box(door+side*.365,y,Z+.226,.46,.648,.038,oak)
+    }
+  }
+  box(door,1.52,Z+.191,.052,2.27,.084,dark)
+  box(door,2.78,Z+.124,1.91,.174,.30,timber)
+  box(door+.157,1.48,Z+.275,.17,.066,.084,brass)
+  for(let i=0;i<3;i++) box(door,.074+i*.145,Z+.59-.16*i,2.42-i*.18,.148,1.23-.32*i,plinth)
+
+  part('Carved eave supports')
+  walls.forEach(({board,point},i)=>{
+    const length=i%2===0 ? X:Z
+    const n = i%2===0 ? 8:4
+    board(0,3.192,.64,2*length+1.405,.19,.20,timber)
+    board(0,3.286,.64,2*length+1.405,.045,.23,oak)
+    for(let j=0;j<=n;j++) {
+      const x = (j/n-.5)*(2*length-.19)
+      board(x,3.12,.50,.155,.208,1.047,oak)
+      board(x,2.88,.075,.18,.43,.165,timber)
+      if(lite) {
+        beam(point(x,2.77,.08),point(x,3.066,.655),.15,.145,timber)
+      } else {
+        const arc = [[.08,2.708],[.193,2.72],[.238,2.816],[.32,2.89],[.449,2.944],[.59,2.979],[.811,2.972],[.836,3.06]]
+        for(let k=1;k<arc.length;k++) {
+          const [z0,y0]=arc[k-1], [z1,y1]=arc[k]
+          beam(point(x,y0,z0),point(x,y1,z1),.134,.125,timber)
+        }
+      }
+    }
+  })
+
+  part('Three courses of roof boards')
+  const ridge = 4.96
+  const eave = 5.94, base = 3.4, slope=.837
+  box(0,3.373,0,2*(ridge+eave),.138,2*eave,dark)
+  function ring(radius,y){
+    return [
+      [-ridge-radius,y,radius],[ridge+radius,y,radius],
+      [ridge+radius,y,-radius],[-ridge-radius,y,-radius],
+    ]
+  }
+  for(let layer=0;layer<3;layer++){
+    const bottom = eave*(1-layer/3) + (layer ? .095 : 0)
+    const top = eave*(1-(layer+1)/3)
+    const y = base + slope*(eave-bottom) + layer*.055
+    const high = base + slope*(eave-top) + layer*.055
+    const a=ring(bottom,y), b=ring(top,high), rim=ring(bottom,y-.094)
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4
+      quad(rim[i],rim[j],a[j],a[i],dark)
+      if(layer===2 && i%2===1) triangle(a[i],a[j],b[j],roof)
+      else quad(a[i],a[j],b[j],b[i],roof)
+      beam(a[i],b[i],.176,.144,timber)
+    }
+  }
+  const ridgeY=base+eave*slope+.11
+  box(0,ridgeY,.004,2*ridge+.32,.172,.26,timber)
+  // Two triangular dormer vents on the face above the front door.
+  part('Roof vents')
+  for(const x of [-3.87,2.71]){
+    const lo = 5.18
+    const left=[x-.705,lo,3.982], right=[x+.705,lo,3.982]
+    const tip=[x,lo+.82,3.982], end=[x,lo+1,2.61]
+    triangle(left,right,tip,dark)
+    triangle(tip,right,end,roof)
+    triangle(left,tip,end,roof)
+    beam(left,tip,.111,.123,oak)
+    beam(right,tip,.111,.123,oak)
+    beam(tip,end,.112,.103,oak)
+    beam(left,right,.122,.119,timber)
+    for(let j=0;j<4;j++)box(x,lo+.125+j*.14,4.01,1.02-j*.214,.046,.044,oak)
+  }
+  part('White brick chimneys')
+  for(const x of [-2.72,3.92]){
+    box(x,7.83,-1.02,.68,2.67,.67,brick)
+    box(x,8.89,-1.02,.744,.14,.74,brick)
+    box(x,9.14,-1.02,.815,.168,.81,lime)
+    box(x,9.224,-1.02,.458,.022,.433,dark)
+  }
+
+  part('Flower beds')
+  // Break the edging at the front steps. The paths remain free on all sides.
+  const gardens=[
+    [wall([-5.96,0,5.991],0),6.55],
+    [wall([4.655,0,5.991],0),9.75],
+    [wall([-10.28,0,0],-Math.PI/2),10.54],
+    [wall([10.28,0,0],Math.PI/2),10.54],
+    [wall([0,0,-5.91],Math.PI),17.87],
+  ]
+  gardens.forEach(([{board},length])=>{
+    board(0,.065,0,length,.145,1.09,grass)
+    board(0,.178,.58,length+.066,.145,.073,timber)
+    if (!lite) {
+      const count=Math.floor(length/.194)
+      for(let j=0;j<count;j++){
+        const x=((j+.5)/count-.5)*length
+        board(x,.174,.629,.115,.345,.039,oak,.7+random()*.3)
+      }
+    }
+  })
+  part('Garden foliage')
+  for (const [{point},length] of gardens){
+    const stems = Math.floor(length * (lite ? 1.06 : 3.6))
+    for(let j=0;j<stems;j++){
+      const x=((j+.25+random()*.45)/stems-.5)*length
+      const z=(random()-.5)*.72
+      const height = .32+random()*.37
+      const width = lite?.62:.38
+      bud(point(x,height*.6,z),[width,height*.61,width*.9],leaf[Math.floor(random()*leaf.length)])
+      if(!lite) {
+        bud(point(x+.06,height*.69,z+.18),[.207,height*.54,.237],leaf[Math.floor(random()*leaf.length)])
+        bud(point(x-.093,height*.79,z-.14),[.232,height*.51,.214],leaf[Math.floor(random()*leaf.length)])
+      }
+      if(random()>.38) {
+        const color=bloom[Math.floor(random()*bloom.length)]
+        const tip=height+.18+random()*.46
+        if(!lite)beam(point(x,height*.71,z),point(x+.046,tip,z),.026,.024,leaf[1])
+        bud(point(x+.044,tip,z),[.114,.112,.112],color)
+        if(!lite) {
+          bud(point(x+.115,tip-.134,z+.038),[.077,.078,.078],color)
+          bud(point(x-.045,tip-.212,z-.052),[.083,.076,.085],color)
+        }
+      }
+    }
+  }
+  return m.finish()
+}
+
+// Use model coordinates for the fibres and joins. Camera motion must never
+// slide the grain across the roof. fwidth fades subpixel details in wide shots.
+const surface = `
+  float woodNoise = 0.;
+  float reflected = 0.;
+  if(material==1.) {
+    float age = grain(floor(p*3.85))-.5;
+    surface *= 1.+.043*flecks+.022*mottle+.009*age;
+    occlusion *= 1.-.25*smoothstep(2.51,3.32,p.y);
+    occlusion *= .78+.22*smoothstep(.42,.94,p.y);
+    occlusion *= 1.-.25*(1.-smoothstep(.03,.47,p.y));
+    if(p.y<.47) surface *= 1.+.04*mottle;
+  } else if(material==2.) {
+    float u = abs(N.x)>.6 ? p.z : p.x;
+    float v = p.y;
+    vec2 plank = vec2(u+sin(v*4.)*.005+sin(v*13.)*.0015,v);
+    float knot=sin(plank.x*82.+sin(v*1.63))*.5;
+    woodNoise = grain(vec3(floor(plank*vec2(98.,2.6)),1.))-.5;
+    surface *= 1.+.09*knot+.14*woodNoise+.084*flecks;
+    if(p.y>1.1 && p.y<2.29 && abs(N.y)<.2) surface*=1.-.19*seam(plank*vec2(6.,.3));
+    polish=.085;
+  } else if(material==3.) {
+    float run = abs(N.x)>abs(N.z) ? p.z : p.x;
+    float row = floor((p.y-3.32)/1.68);
+    float across = run*4.84+row*.305;
+    float wobble = .029*sin(across*4.+p.y*3.)+.011*sin(p.y*11.);
+    float id=floor(across+wobble);
+    float patina=grain(vec3(id,row,8.))-.5;
+    vec2 localWood=vec2((across+wobble)*18.,p.y*2.);
+    float thin=grain(vec3(floor(localWood),row))-.5;
+    float width=clamp(fwidth(across),.005,.51);
+    float split=abs(fract(across+.5+wobble)-.5);
+    float gap=1.-smoothstep(.004,width*.83+.031,split);
+    float grainMask=1.-smoothstep(.08,.28,width);
+    float cut = 1.-smoothstep(.012,.13,mod(p.y-3.305,1.68));
+    surface *= 1.+patina*.245+grainMask*(thin*.158+flecks*.049)-.40*gap-.135*cut;
+    surface=mix(surface,surface.bgr,.075+.08*patina);
+    occlusion*=1.-.31*(1.-smoothstep(.0,.22,abs(mod(p.y-3.28,1.68))));
+    polish=.083;
+  } else if(material==4.) {
+    vec3 mirror=reflect(-view,N);
+    reflected=pow(1.-max(0.,dot(view,N)),3.);
+    surface=mix(vec3(.105,.172,.167),vec3(.69,.79,.82),smoothstep(-.18,.71,mirror.y));
+    surface+=reflected*.17;
+    polish=.64;
+  } else if(material==5.) {
+    vec2 tile = p.xz/vec2(.43,.29);
+    tile.x+=.5*mod(floor(tile.y),2.);
+    surface*=1.-.19*seam(tile)+.13*(grain(vec3(floor(tile),11.))-.5)+.06*flecks;
+    vec2 d=max(abs(p.xz)-vec2(10.43,6.25),0.);
+    occlusion*=.64+.36*smoothstep(.0,1.16,length(d));
+  } else if(material==6.) {
+    vec2 brick=vec2(abs(N.x)>.5 ? p.z : p.x,p.y)/vec2(.29,.126);
+    brick.x += .5*mod(floor(brick.y),2.);
+    surface*=1.-.15*seam(brick)+.035*flecks;
+  } else if(material==7. || material==8.) {
+    surface*=1.+.12*flecks+.09*mottle;
+    occlusion*=.47+.53*smoothstep(.02,.5,p.y);
+    incidence=.17+.83*incidence;
+  } else if(material==9.) {
+    incidence=.44+.56*incidence;
+  } else if(material==10.) polish=.39;
+  vec3 ambient=shade*(.91+.17*N.y)+vec3(.092,.070,.031)*max(0.,-N.y);
+  vec3 illumination=ambient*occlusion+tint*(.048+.71*incidence*shadow);
+  float gloss=pow(max(0.,dot(normalize(view+sun),N)),32.)*polish;
+  vec3 emissive=vec3(0.);
+  if(material==4.) emissive=night*vec3(1.,.61,.237)*(.89+.09*step(1.72,p.y));
+  if(material==1.) emissive+=night*vec3(.13,.062,.016)*exp(-pow((p.y-1.62)*1.19,2.));
+  pixel=vec4(surface*illumination+gloss*tint*shadow+emissive,1.);
+`
+
+export const estateModel = { geometry: estateGeometry, stride, shadowSpan: 16.5, surface }
+
+export function estatePose(t, drag, focus, w, h, reduced) {
+  const orbit = reduced ? 1 : smooth(.18,.84,t)
+  const active = smooth(.58,.85,t)
+  const yaw = mix(-1.29,-.57,orbit) + drag.yaw*active
+  const tilt = mix(.125,.287,orbit) + drag.tilt*active
+  const center = [0,3.65,0]
+  const point = center.map((x,i)=>mix(x,focus.point[i],focus.t))
+  const radius = mix(29,37.6,orbit)*mix(1,drag.zoom,active)
+  const offset = [w>740 ? -Math.min(230,w*.27)*focus.t : 0, h*(.024-(w>740?0:.24)*focus.t)]
+  return viewCamera(mix(yaw,focus.angle,focus.t),
+    mix(clamp(tilt,.055,1.43),focus.tilt ?? .14,focus.t),
+    mix(radius,focus.radius ?? 9,focus.t),point,w,h,offset,Math.min(w*1.085,h*1.35))
+}

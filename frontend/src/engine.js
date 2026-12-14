@@ -302,7 +302,7 @@ const lights = [
     shade: [0.19, 0.26, 0.38],
   },
 ]
-function renderGL(canvas, gl) {
+function renderGL(canvas, gl, model) {
   const pr = gl.createProgram()
   function compile(type, source) {
     const shader = gl.createShader(type)
@@ -317,7 +317,7 @@ function renderGL(canvas, gl) {
     uniform vec3 sun, lightRight, lightUp;
     vec3 projectLight(vec3 point) {
       vec3 q=point-vec3(0.,4.,0.);
-      return vec3(dot(q,lightRight),dot(q,lightUp),-dot(q,sun))/9.5;
+      return vec3(dot(q,lightRight),dot(q,lightUp),-dot(q,sun))/${model?.shadowSpan ?? 9.5};
     }
   `
   compile(
@@ -326,12 +326,13 @@ function renderGL(canvas, gl) {
     ${lightSpace}
     uniform vec2 shift;
     in vec3 pos,normal,albedo;
-    in float ao;
+    in vec2 finish;
     uniform vec3 eye,front,right,up,scale;
     uniform bool depthPass;
     out vec3 n,p,c;
+    flat out float material;
     void main(){
-      p=pos; n=normal; c=albedo*ao;
+      p=pos; n=normal; c=albedo*finish.x; material=finish.y;
       if(depthPass){
         gl_Position=vec4(projectLight(pos),1.);
         return;
@@ -348,6 +349,7 @@ function renderGL(canvas, gl) {
     precision highp sampler2DShadow;
     ${lightSpace}
     in vec3 n,p,c;
+    flat in float material;
     uniform vec3 tint,shade,eye;
     uniform float night;
     uniform bool depthPass;
@@ -394,6 +396,7 @@ function renderGL(canvas, gl) {
       float mottle=grain(floor(p*24.))-.5;
       vec3 surface=c;
       float polish=.018;
+      ${model?.surface ?? `
       if(p.y<-.08){
         polish=.1;
         surface*=1.+.085*flecks+.038*mottle;
@@ -433,17 +436,20 @@ function renderGL(canvas, gl) {
       illumination+=night*vec3(.95,.56,.22)*uplight*(1.-smoothstep(.1,7.2,p.y));
       illumination+=night*vec3(.46,.29,.11)*smoothstep(6.55,7.22,p.y)*(1.-smoothstep(7.89,8.44,p.y));
       pixel=vec4(surface*illumination+specular*tint*shadow,1.);
+      `}
     }`,
   )
   gl.linkProgram(pr)
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr))
   gl.useProgram(pr)
-  const lettering = document.createElement('canvas')
-  drawInscription(lettering)
-  gl.activeTexture(gl.TEXTURE0)
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lettering)
-  gl.generateMipmap(gl.TEXTURE_2D)
+  if (!model) {
+    const lettering = document.createElement('canvas')
+    drawInscription(lettering)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lettering)
+    gl.generateMipmap(gl.TEXTURE_2D)
+  }
   const compact = canvas.clientWidth < 640
   const resolution = compact ? 1024 : 2048
   const depthMap = gl.createTexture()
@@ -462,14 +468,15 @@ function renderGL(canvas, gl) {
   if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
     throw Error('Invalid shadow buffer')
   gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-  const vertices = colonnade(compact)
+  const stride = model?.stride ?? 10
+  const vertices = (model?.geometry ?? colonnade)(compact)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
-  for (const [i, name] of ['pos', 'normal', 'albedo', 'ao'].entries()) {
+  for (const [i, name] of ['pos', 'normal', 'albedo', 'finish'].entries()) {
     const loc = gl.getAttribLocation(pr, name)
     gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12)
+    gl.vertexAttribPointer(loc, i === 3 ? stride - 9 : 3, gl.FLOAT, false, stride * 4, i * 12)
   }
   const uniforms = new Map()
   function loc(name) {
@@ -478,7 +485,7 @@ function renderGL(canvas, gl) {
   }
   gl.enable(gl.DEPTH_TEST)
   gl.uniform1i(loc('sunlight'), 1)
-  const draw = () => gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 10)
+  const draw = () => gl.drawArrays(gl.TRIANGLES, 0, vertices.length / stride)
   let currentLight
   return (v, l) => {
     if (currentLight !== l) {
@@ -510,13 +517,14 @@ function renderGL(canvas, gl) {
   }
 }
 // Software projection for embedded viewers without WebGL.
-function renderCPU(canvas) {
+function renderCPU(canvas, model) {
   const c = canvas.getContext('2d'),
-    mesh = colonnade(true),
+    mesh = (model?.geometry ?? colonnade)(true),
+    stride = model?.stride ?? 10,
     faces = []
-  for (let i = 0; i < mesh.length; i += 60) {
+  for (let i = 0; i < mesh.length; i += stride * 6) {
     const read = (j) => Array.from(mesh.subarray(i + j, i + j + 3))
-    faces.push({ pts: [read(0), read(10), read(20), read(50)], n: read(3), rgb: mul(read(6), mesh[i + 9]) })
+    faces.push({ pts: [read(0), read(stride), read(stride * 2), read(stride * 5)], n: read(3), rgb: mul(read(6), mesh[i + 9]) })
   }
   return (v, l) => {
     c.setTransform(canvas.width / v.w, 0, 0, canvas.height / v.h, 0, 0)
@@ -545,16 +553,16 @@ function renderCPU(canvas) {
     }
   }
 }
-function renderer(canvas) {
+function renderer(canvas, model) {
   try {
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: true })
-    if (gl) return renderGL(canvas, gl)
+    if (gl) return renderGL(canvas, gl, model)
   } catch (error) {
     console.warn(error)
   }
   const next = canvas.cloneNode()
   canvas.replaceWith(next)
-  return renderCPU(next)
+  return renderCPU(next, model)
 }
 
 // Use the same crop for the photograph and the projected model throughout the dissolve.
@@ -605,6 +613,8 @@ function world([lon, lat], z) {
   return [(lon / 360 + 0.5) * scale, ((1 - Math.asinh(Math.tan((lat * PI) / 180)) / PI) / 2) * scale]
 }
 export {
+  viewCamera,
+  add, mul, cross, unit, dot,
   colonnade,
   inscription,
   drawInscription,
