@@ -14,6 +14,7 @@ import {
   PI,
 } from './engine.js'
 import { createMap } from './map.js'
+import { matchingPlaces } from './walk.js'
 function mount(root, city, media) {
   const photoUrl = (key) => media[city.photos[key].file]
   const $ = (s) => root.querySelector(s),
@@ -24,6 +25,7 @@ function mount(root, city, media) {
     left: 'M15.5 5 8.5 12l7 7',
     right: 'M8.5 5l7 7-7 7',
     map: 'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17M15 5v17',
+    search: 'M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0M17 17l5 5',
     pin: 'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13z M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
     heart: 'M12 21 3.7 13C-2 6 7 0 12 6c5-6 14 0 8.3 7Z',
     menu: 'M1 8h22M1 16h22',
@@ -49,6 +51,7 @@ function mount(root, city, media) {
   const render = renderer($('#model')),
     canvas = $('#model')
   const motion = matchMedia('(prefers-reduced-motion:reduce)')
+  $('#walk img').src = media[city.locations[1].thumbnail]
   const stops = [0, 0.29, 0.51, 0.69, 1],
     drag = { yaw: 0, tilt: 0, zoom: 1 }
   let w,
@@ -58,13 +61,22 @@ function mount(root, city, media) {
     index = 0,
     time = 2,
     ready = false,
-    saved = false,
     mapController,
     toastId,
     moveId
   let focus = { t: 0, point: [0, 0, 0], angle: 0 },
     focusId,
     fromMap = false
+  const saved = new Set()
+  for (const place of city.locations) {
+    try {
+      if (localStorage.getItem('poltava.' + place.id) === '1') saved.add(place.id)
+    } catch {
+      // Some local-file viewers do not grant storage access.
+    }
+  }
+  let mapVisible = false
+  let filter = { search: '', category: '' }
   const spots = city.details.map((item, i) => {
     const el = document.createElement('button')
     el.className = 'spot'
@@ -120,11 +132,14 @@ function mount(root, city, media) {
     visible(map, end)
     map.style.pointerEvents = end > 0.9 ? 'auto' : 'none'
     map.style.transform = 'scale(' + (motion.matches ? 1 : 1.34 - 0.34 * end) + ')'
-    if (end > 0 && !mapController)
-      mapController = createMap(map, city, (i) => {
-        fromMap = true
-        show(i ? 'estate' : 'history')
-      })
+    if (end > 0 && !mapController) {
+      mapController = createMap(map, city, (i) => openPlace(city.locations[i]))
+    }
+    if (mapVisible !== end > 0.9) {
+      mapVisible = end > 0.9
+      map.classList.toggle('revealed', mapVisible)
+      heart()
+    }
     index = nearest(p)
     $('.progress b').textContent = '0' + (index + 1)
     $('.rail div').style.width = 20 + 80 * p + '%'
@@ -231,7 +246,7 @@ function mount(root, city, media) {
   }
   canvas.onlostpointercapture = () => (start = null)
   trip.onkeydown = (e) => {
-    if (panel.open) return
+    if (panel.open || e.target.tagName === 'INPUT') return
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
       const dir = e.key === 'ArrowLeft' ? -1 : 1
@@ -242,7 +257,8 @@ function mount(root, city, media) {
     }
     if (index === 3 && ['+', '-'].includes(e.key)) zoom(e.key === '+' ? 0.85 : 1 / 0.85)
   }
-  function panelContent(tag, title, body) {
+  function panelContent(tag, title, body, wide = false) {
+    panel.classList.toggle('wide', wide)
     $('#article').innerHTML =
       '<div class="tag">' + tag + '</div><h3 id="panelTitle">' + title + '</h3>' + body
     if (!panel.open) panel.showModal()
@@ -254,6 +270,7 @@ function mount(root, city, media) {
   const action = (attr, label) => '<button ' + attr + '>' + label + ' <span>→</span></button>'
   const goto = (n, label) => action('data-to="' + n + '"', label)
   const more = (key, label) => action('data-panel="' + key + '"', label)
+  const credit = (photo) => link(photo.url, (photo.license === 'PDM' ? '' : '© ') + photo.author)
   const figure = (key) => {
     const photo = city.photos[key]
     return (
@@ -262,15 +279,103 @@ function mount(root, city, media) {
       '" alt="' +
       photo.alt +
       '"><figcaption>' +
-      link(photo.url, '© ' + photo.author) +
+      credit(photo) +
       ' ' +
       licenseLink(photo) +
       '</figcaption></figure>'
     )
   }
   const licenseLink = (photo) =>
-    link('https://creativecommons.org/licenses/by-sa/' + photo.license + '/', 'CC BY-SA ' + photo.license)
+    photo.license === 'PDM'
+      ? link('https://creativecommons.org/publicdomain/mark/1.0/', 'Public Domain Mark')
+      : link(
+          'https://creativecommons.org/licenses/by-sa/' + photo.license + '/',
+          'CC BY-SA ' + photo.license,
+        )
   const facts = link(city.locations[0].url, 'Visit Poltava')
+  const estateFacts =
+    link(city.locations[1].url, 'Історія садиби') + link(city.locations[1].museum, 'Музей')
+  function openPlace(place) {
+    fromMap = mapVisible
+    show(place.id === 'altanka' ? 'history' : place.id)
+  }
+  const savedButton = (place) =>
+    '<button class="save" data-save="' +
+    place.id +
+    '" aria-pressed="' +
+    saved.has(place.id) +
+    '">' +
+    (saved.has(place.id) ? 'Вилучити з обраного ♥' : 'Додати до обраного ♡') +
+    '</button>'
+  function placeRow(place) {
+    return (
+      '<button class="placeResult" data-place="' +
+      place.id +
+      '"><img alt="" width="60" height="60" src="' +
+      media[place.thumbnail] +
+      '"><span><small>' +
+      place.category +
+      (saved.has(place.id) ? ' · ♥' : '') +
+      '</small>' +
+      place.name +
+      '</span><span>→</span></button>'
+    )
+  }
+  function showPlaces(favourites = false) {
+    const categories = [
+      ['', 'Усі'],
+      ...[...new Set(city.locations.map((p) => p.category))].map((c) => [c, c]),
+      ['saved', '♥ Обрані'],
+    ]
+    let category = favourites ? 'saved' : filter.category
+    panelContent(
+      'ІВАНОВА ГОРА',
+      'Місця на карті',
+      '<input type="search" id="placeSearch" aria-label="Назва місця" placeholder="Знайти місце…" />' +
+        '<div id="categories" role="group" aria-label="Категорії">' +
+        categories
+          .map(([id, label]) => '<button data-category="' + id + '">' + label + '</button>')
+          .join('') +
+        '</div><p class="resultCount" role="status"></p><div id="results"></div>' +
+        '<button class="primary" id="applyFilter">Показати на карті</button>' +
+        '<button id="clearFilter">Скинути фільтри</button>',
+    )
+    const input = $('#placeSearch')
+    input.value = favourites ? '' : filter.search
+    function refresh() {
+      const matches = matchingPlaces(city.locations, input.value, category, saved)
+      all('[data-category]').forEach((el) =>
+        el.setAttribute('aria-pressed', String(el.dataset.category === category)),
+      )
+      $('.resultCount').textContent = matches.length
+        ? 'Знайдено місць · ' + matches.length
+        : category === 'saved' && !saved.size
+          ? 'Тут з’являться місця, які ви позначите сердечком.'
+          : 'Нічого не знайдено. Спробуйте іншу назву.'
+      $('#results').innerHTML = matches.map(placeRow).join('')
+      $('#applyFilter').disabled = !matches.length
+      $('#clearFilter').hidden = !category && !input.value
+    }
+    input.oninput = refresh
+    all('[data-category]').forEach((el) => {
+      el.onclick = () => {
+        category = el.dataset.category
+        refresh()
+      }
+    })
+    $('#clearFilter').onclick = () => {
+      category = ''
+      input.value = ''
+      refresh()
+    }
+    $('#applyFilter').onclick = () => {
+      filter = { search: input.value, category }
+      mapController.filter(matchingPlaces(city.locations, filter.search, category, saved))
+      mapController.reset()
+      panel.close()
+    }
+    refresh()
+  }
   function detail(i) {
     const d = city.details[i]
     focusId?.()
@@ -308,16 +413,17 @@ function mount(root, city, media) {
           more('history', 'Історія альтанки') +
           goto(0.69, 'Оглянути в 3D') +
           goto(1, 'Карта Іванової гори') +
+          more('estate', 'Музей-садиба Котляревського') +
           more('city', 'Про подорож') +
-          (saved ? more('history', '♥ Біла альтанка') : '') +
+          city.locations
+            .filter((place) => saved.has(place.id))
+            .map(placeRow)
+            .join('') +
           more('credits', 'Автори та джерела'),
       )
     } else if (key === 'credits') {
       const credits = Object.values(city.photos)
-        .map(
-          (photo) =>
-            '<p>' + photo.alt + '<br>' + link(photo.url, '© ' + photo.author) + licenseLink(photo) + '</p>',
-        )
+        .map((photo) => '<p>' + photo.alt + '<br>' + credit(photo) + licenseLink(photo) + '</p>')
         .join('')
       panelContent(
         'CITYLIVE',
@@ -325,9 +431,68 @@ function mount(root, city, media) {
         credits +
           '<p>Світлини з Wikimedia Commons. Змінено розмір, формат, кадрування й тонування. Для кожної адаптації діє ліцензія оригіналу.</p>' +
           facts +
+          estateFacts +
           link('https://open-meteo.com/', 'Open-Meteo') +
           link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'),
       )
+    } else if (key === 'places') {
+      showPlaces()
+    } else if (key === 'walk') {
+      panelContent(
+        'ВІРТУАЛЬНА ПРОГУЛЯНКА · ' + mapController.distance,
+        'Від альтанки до садиби',
+        figure('gate') +
+          '<p>Пройдіть поглядом за лінією від оглядового майданчика через Соборний майдан. За поворотом біля скверу видно дерев’яну браму садиби.</p>' +
+          action('data-panel="estate" class="primary"', 'Увійти до садиби') +
+          '<p class="resultCount">Відстань уздовж доріжок від краю майданчика до брами, без ділянки у дворі. Це схема віртуальної подорожі. Доступність проходу на місці не перевірено.</p>' +
+          link('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors') +
+          goto(1, 'До карти'),
+      )
+    } else if (key === 'compare') {
+      const old = city.photos.archive
+      const modern = city.photos.yard
+      panelContent(
+        'МАШИНА ЧАСУ',
+        'Дві історії однієї хати',
+        '<div id="comparison">' +
+          '<img alt="' +
+          modern.alt +
+          '" src="' +
+          photoUrl('yard') +
+          '">' +
+          '<img alt="' +
+          old.alt +
+          '" src="' +
+          photoUrl('archive') +
+          '">' +
+          '<span class="then">' +
+          old.year +
+          '</span><span class="now">' +
+          modern.year +
+          ' рік</span>' +
+          '<div class="divider" aria-hidden="true"><i>↔</i></div>' +
+          '<input type="range" min="0" max="100" value="48" aria-label="Частка архівного зображення">' +
+          '</div>' +
+          '<p class="resultCount">Посуньте межу або скористайтеся стрілками. Ракурси відрізняються.</p>' +
+          '<p>Подивіться на лінію даху. На листівці — будинок після перебудов. Праворуч — хата, яку відтворили 1969 року до двохсотліття письменника.</p>' +
+          '<figcaption>' +
+          credit(old) +
+          licenseLink(old) +
+          credit(modern) +
+          licenseLink(modern) +
+          '</figcaption>' +
+          estateFacts +
+          more('estate', 'До садиби'),
+        true,
+      )
+      const slider = $('#comparison input')
+      slider.oninput = () => {
+        $('#comparison').style.setProperty('--split', slider.value + '%')
+        $('#comparison .then').hidden = slider.valueAsNumber < 26
+        $('#comparison .now').hidden = slider.valueAsNumber > 75
+        slider.setAttribute('aria-valuetext', slider.value + '% архівного зображення')
+      }
+      slider.oninput()
     } else if (key === 'city') {
       panelContent(
         'УКРАЇНА',
@@ -342,13 +507,14 @@ function mount(root, city, media) {
       panelContent(
         'ІВАНОВА ГОРА',
         item.name,
-        (key === 'estate' ? '' : figure('panorama')) +
+        figure(item.photo) +
           '<p>' +
           item.copy +
           '</p>' +
-          link(item.url, 'Джерело') +
+          (key === 'estate' ? estateFacts : facts) +
+          savedButton(item) +
           (key === 'estate'
-            ? more('history', 'Біла альтанка')
+            ? more('compare', 'Садиба тоді й тепер') + more('history', 'Біла альтанка')
             : goto(0.69, fromMap ? 'Повернутися до альтанки' : 'Роздивитися деталі')) +
           goto(1, 'До карти') +
           goto(0, 'До початку'),
@@ -370,23 +536,39 @@ function mount(root, city, media) {
     if (!btn) return
     if (btn.dataset.to !== undefined) go(Number(btn.dataset.to))
     if (btn.dataset.panel) show(btn.dataset.panel)
+    if (btn.dataset.place) openPlace(city.locations.find((place) => place.id === btn.dataset.place))
+    if (btn.dataset.save) {
+      const place = city.locations.find((place) => place.id === btn.dataset.save)
+      toggleSave(place)
+      btn.setAttribute('aria-pressed', String(saved.has(place.id)))
+      btn.textContent = saved.has(place.id) ? 'Вилучити з обраного ♥' : 'Додати до обраного ♡'
+    }
     if (btn.dataset.detail !== undefined) detail(+btn.dataset.detail)
   }
-  try {
-    saved = localStorage.getItem('poltava.altanka') === '1'
-  } catch {}
   function heart() {
-    $('#like').setAttribute('aria-pressed', String(saved))
-    $('#like').title = saved ? 'Вилучити з обраного' : 'Додати до обраного'
+    const liked = saved.has(city.locations[0].id)
+    if (mapVisible) $('#like').removeAttribute('aria-pressed')
+    else $('#like').setAttribute('aria-pressed', String(liked))
+    $('#like').title = mapVisible ? 'Обрані місця' : liked ? 'Вилучити з обраного' : 'Додати до обраного'
     $('#like').setAttribute('aria-label', $('#like').title)
   }
   heart()
-  $('#like').onclick = () => {
-    saved = !saved
+  $('#like').onclick = () => (mapVisible ? showPlaces(true) : toggleSave(city.locations[0]))
+  function toggleSave(place) {
+    if (saved.has(place.id)) saved.delete(place.id)
+    else saved.add(place.id)
     heart()
-    let label = saved ? 'Білу альтанку додано до обраного' : 'Вилучено з обраного'
+    if (filter.category === 'saved') {
+      let visible = matchingPlaces(city.locations, filter.search, filter.category, saved)
+      if (!visible.length) {
+        filter = { search: '', category: '' }
+        visible = city.locations
+      }
+      mapController.filter(visible)
+    }
+    let label = saved.has(place.id) ? 'Додано до обраного' : 'Вилучено з обраного'
     try {
-      localStorage.setItem('poltava.altanka', saved ? '1' : '0')
+      localStorage.setItem('poltava.' + place.id, saved.has(place.id) ? '1' : '0')
     } catch {
       label += ' · лише на цей сеанс'
     }

@@ -1,4 +1,5 @@
 import { world, clamp } from './engine.js'
+import { traceWalk } from './walk.js'
 import district from '../../content/poltava/ivanova-hora.json'
 
 const colors = {
@@ -96,11 +97,13 @@ export function createMap(root, city, select) {
   const container = get('#tiles')
   const mode = get('#perspective')
   const places = city.locations.map((p) => [p.lon, p.lat])
-  const [a, b] = places
-  const home = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  const walk = traceWalk(district, city.walk.segments)
+  const home = walk.center.slice()
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const center = home.slice()
-  const meters = 111320 * Math.hypot((a[0] - b[0]) * Math.cos((home[1] * Math.PI) / 180), a[1] - b[1])
-  get('#mapLabel span').textContent = 'Іванова гора · ≈' + Math.round(meters) + ' м навпростець'
+  const distance = '≈' + Math.round(walk.meters / 5) * 5 + ' м'
+  get('#walk small').textContent = 'Прогулянка · ' + distance
+  get('#walk strong').textContent = city.walk.destination
   const pins = city.locations.map((place, i) => {
     const pin = document.createElement('button')
     pin.className = 'pin'
@@ -109,22 +112,31 @@ export function createMap(root, city, select) {
     root.append(pin)
     return pin
   })
-  const line = get('#route')
+  const route = get('#route')
   function position(el, [x, y]) {
     el.style.left = x + 'px'
     el.style.top = y + 'px'
   }
   function layout(project, level) {
     const points = places.map(project)
-    pins.forEach((pin, i) => position(pin, points[i]))
-    const dx = points[1][0] - points[0][0],
-      dy = points[1][1] - points[0][1]
-    position(line, points[0])
-    line.style.width = Math.hypot(dx, dy) + 'px'
-    line.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)'
+    pins.forEach((pin, i) => {
+      position(pin, points[i])
+      const x = points[i][0]
+      const margin = Math.min(root.clientWidth * 0.175, 82.5) + 6
+      pin.style.setProperty(
+        '--nudge',
+        clamp(clamp(x, margin, root.clientWidth - margin) - x, -30, 30) + 'px',
+      )
+    })
+    const trail = walk.points.map(project)
+    const path = 'M' + trail.map(([x, y]) => x.toFixed(2) + ',' + y.toFixed(2)).join('L')
+    route.querySelectorAll('path').forEach((el) => el.setAttribute('d', path))
+    const gate = route.querySelector('circle')
+    gate.setAttribute('cx', trail.at(-1)[0])
+    gate.setAttribute('cy', trail.at(-1)[1])
     get('#zoomIn').disabled = level >= 19.99
     get('#zoomOut').disabled = level <= 16.01
-    root.classList.toggle('compact', Math.hypot(dx, dy) < 215)
+    root.classList.toggle('compact', Math.abs(points[1][0] - points[0][0]) < 162)
   }
   let zoom,
     map,
@@ -142,7 +154,14 @@ export function createMap(root, city, select) {
     }, map.getZoom())
   }
   function reset() {
-    zoom = clamp(Math.log2(root.clientWidth / 240) + 17.3, 17.45, 19)
+    // Leave room around the path for the caption, place labels and controls in both projections.
+    const [left, top] = world(home, 17)
+    const bounds = [...walk.points, ...places].map((point) => world(point, 17))
+    const halfWidth = Math.max(...bounds.map(([x]) => Math.abs(x - left)))
+    const halfHeight = Math.max(...bounds.map(([, y]) => Math.abs(y - top)))
+    const safeWidth = root.clientWidth * 0.37
+    const safeHeight = root.clientHeight * 0.153
+    zoom = clamp(17 + Math.log2(Math.min(safeWidth / halfWidth, safeHeight / halfHeight)), 17, 19.25)
     center.splice(0, 2, ...home)
     if (map) {
       map.resize()
@@ -152,7 +171,7 @@ export function createMap(root, city, select) {
   }
   function zoomBy(step) {
     if (map) {
-      map.zoomTo(map.getZoom() + step, { duration: 260 })
+      map.zoomTo(map.getZoom() + step, { duration: motion.matches ? 0 : 260 })
     } else {
       zoom = clamp(zoom + step, 16, 20)
       redraw()
@@ -196,7 +215,7 @@ export function createMap(root, city, select) {
       mode.onclick = () => {
         const tilted = map.getPitch() > 10
         if (!tilted) map.setLayoutProperty('roofs', 'visibility', 'visible')
-        map.easeTo({ pitch: tilted ? 0 : 42, bearing: 0, duration: 550 })
+        map.easeTo({ pitch: tilted ? 0 : 42, bearing: 0, duration: motion.matches ? 0 : 550 })
       }
       map.on('pitchend', () => {
         const tilted = map.getPitch() > 10
@@ -210,6 +229,18 @@ export function createMap(root, city, select) {
     loadMap().catch((error) => console.warn('MapLibre unavailable', error.message))
   }
   return {
+    distance,
+    filter(visible) {
+      pins.forEach((pin, i) => (pin.hidden = !visible.includes(city.locations[i])))
+      route.classList.toggle(
+        'filtered',
+        pins.some((pin) => pin.hidden),
+      )
+      get('#mapLabel span').textContent =
+        visible.length === pins.length
+          ? city.walk.name
+          : 'На карті · ' + visible.length + ' з ' + pins.length
+    },
     reset,
     dispose() {
       disposed = true

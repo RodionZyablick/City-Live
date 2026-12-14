@@ -8,7 +8,10 @@ function dataUri(file, type) {
 
 const city = JSON.parse(read('content/poltava/city.json'))
 const media = {}
-for (const { file } of Object.values(city.photos)) {
+for (const file of [
+  ...Object.values(city.photos).map((photo) => photo.file),
+  ...city.locations.map((place) => place.thumbnail),
+]) {
   media[file] = dataUri('frontend/public/media/poltava/images/' + file, 'image/webp')
 }
 

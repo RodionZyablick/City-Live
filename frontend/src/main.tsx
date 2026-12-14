@@ -9,9 +9,13 @@ import '@fontsource-variable/inter'
 import './style.css'
 
 const media = Object.fromEntries(
-  [...Object.values(city.photos).map((photo) => photo.file), 'lilacs-1080.webp', 'lilacs-1920.webp'].map(
-    (file) => [file, '/media/poltava/images/' + file],
-  ),
+  [
+    ...Object.values(city.photos).map((photo) => photo.file),
+    ...city.locations.map((place) => place.thumbnail),
+    'lilacs-1080.webp',
+    'lilacs-1920.webp',
+    'yard-960.webp',
+  ].map((file) => [file, import.meta.env.BASE_URL + 'media/poltava/images/' + file]),
 )
 
 function Journey() {

@@ -56,14 +56,24 @@
       <div id="map">
         <div id="tiles"></div>
         <canvas id="plan"></canvas>
-        <div id="route"></div>
+        <svg id="route" width="100%" height="100%" aria-hidden="true">
+          <path class="border"></path>
+          <path class="trail" pathLength="1"></path>
+          <circle r="5.5"></circle>
+        </svg>
         <div id="mapButtons">
           <button id="perspective" hidden title="Змінити перспективу">2D</button>
           <button id="zoomIn" title="Збільшити карту">+</button>
           <button id="zoomOut" title="Зменшити карту">−</button>
-          <button id="center" title="Показати обидва місця">↺</button>
+          <button id="center" title="Показати маршрут">↺</button>
         </div>
-        <div id="mapLabel">N ↑ &nbsp; · &nbsp; <span>Схема</span></div>
+        <button id="mapLabel" data-panel="places" aria-label="Знайти місце на карті">
+          <i data-icon="search"></i><span>Іванова гора</span><i data-icon="chevron"></i>
+        </button>
+        <button id="walk" data-panel="walk">
+          <img alt="" width="66" height="66" />
+          <span><small>Маршрут</small><strong></strong></span><i data-icon="arrow"></i>
+        </button>
         <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
           >© OpenStreetMap contributors</a
         >

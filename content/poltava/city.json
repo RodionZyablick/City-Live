@@ -5,20 +5,40 @@
   "place": "Біла альтанка",
   "locations": [
     {
+      "id": "altanka",
       "name": "Біла альтанка",
+      "category": "Краєвиди",
+      "photo": "panorama",
+      "thumbnail": "panorama-240.webp",
       "lat": 49.581518,
       "lon": 34.569579,
       "copy": "З краю Іванової гори видно долину Ворскли. Саме тут, на місці Подільського бастіону, 1909 року з’явилася перша альтанка.",
       "url": "https://www.visitpoltava.com/uk/historydata/view?id=38"
     },
     {
+      "id": "estate",
       "name": "Музей-садиба Івана Котляревського",
+      "category": "Музеї",
+      "photo": "yard",
+      "thumbnail": "gate-240.webp",
       "lat": 49.581627,
       "lon": 34.568332,
-      "copy": "На Соборному майдані, 3 розташований меморіальний комплекс Івана Котляревського. Музей-садибу відкрили 5 вересня 1969 року.",
-      "url": "https://commons.wikimedia.org/wiki/Category:Memorial_Complex_of_I.P.Kotlyarevsky"
+      "copy": "Над колонами альтанки — рядки з «Наталки Полтавки». А за дерев’яною брамою на Соборному майдані, 3 — обійстя її автора. У 1969 році тут відтворили хату Івана Котляревського. Однією з підказок стала акварель Тараса Шевченка 1845 року.",
+      "url": "https://www.visitpoltava.com/uk/news/view?id=161",
+      "museum": "https://kultura-poltava.gov.ua/common/institutions/muzey---sadiba-ipkotlyarevskogo"
     }
   ],
+  "walk": {
+    "name": "Іванова гора",
+    "destination": "До брами садиби",
+    "segments": [
+      [979340973, 10, 12],
+      [979340973, 1, 0],
+      [165065108, 5, 0],
+      [131215785, 1, 2],
+      [888205709, 0, 1]
+    ]
+  },
   "details": [
     {
       "title": "Вісім колон",
@@ -46,6 +66,14 @@
     }
   ],
   "photos": {
+    "archive": {
+      "file": "estate-archive.webp",
+      "alt": "Давня листівка з будинком Івана Котляревського в Полтаві",
+      "author": "Автор невідомий",
+      "url": "https://commons.wikimedia.org/wiki/File:Полтава_Будинок_де_жив_Іван_Котляревський2.jpg",
+      "license": "PDM",
+      "year": "Початок ХХ ст."
+    },
     "hero": {
       "file": "lilacs-2738.webp",
       "alt": "Біла альтанка над квітучим бузком на Івановій горі",
@@ -80,6 +108,62 @@
       "author": "V1snyk",
       "url": "https://commons.wikimedia.org/wiki/File:Poltava_rotunda.jpg",
       "license": "4.0"
+    },
+    "yard": {
+      "file": "yard-1920.webp",
+      "alt": "Подвір’я садиби з квітником, коморою та хатою",
+      "author": "Бондар Володимир",
+      "url": "https://commons.wikimedia.org/wiki/File:Меморіальний_комплекс_—_садиба_письменника_І._П._Котляревського.jpg",
+      "license": "4.0",
+      "year": "2021"
+    },
+    "gate": {
+      "file": "gate-960.webp",
+      "alt": "Дерев’яні ворота садиби з боку Соборного майдану",
+      "author": "Nataliya Shestakova",
+      "url": "https://commons.wikimedia.org/wiki/File:Poltava_Soborna_Square_3_Memorial_Complex_-_Mansion_of_I.Kotlyarevskiy_(YDS_6187).jpg",
+      "license": "4.0",
+      "year": "2016"
+    },
+    "aerial": {
+      "file": "aerial-1280.webp",
+      "alt": "Садиба та доріжки Іванової гори з висоти",
+      "author": "Max Bond",
+      "url": "https://commons.wikimedia.org/wiki/File:Садіба_музей_котляра37.jpg",
+      "license": "4.0",
+      "year": "2016"
+    },
+    "shutters": {
+      "file": "shutters-1080.webp",
+      "alt": "Відчинена кватирка й дерев’яні віконниці під стріхою",
+      "author": "Maxim-Che",
+      "url": "https://commons.wikimedia.org/wiki/File:Музей-садиба_Івана_Котляревського._Серпень_2021.jpg",
+      "license": "4.0",
+      "year": "2021"
+    },
+    "study": {
+      "file": "study-960.webp",
+      "alt": "Стіл біля вікна в музейній експозиції",
+      "author": "Волтарс",
+      "url": "https://commons.wikimedia.org/wiki/File:Музей_Котляревського.jpg",
+      "license": "4.0",
+      "year": "2007"
+    },
+    "house": {
+      "file": "house-1440.webp",
+      "alt": "Ріг білої хати з різьбленими опорами під дахом",
+      "author": "Max Bond",
+      "url": "https://commons.wikimedia.org/wiki/File:Садіба_музей_котляра30.jpg",
+      "license": "4.0",
+      "year": "2016"
+    },
+    "winter": {
+      "file": "winter-1440.webp",
+      "alt": "Засніжена садиба на тлі бань Успенського собору",
+      "author": "Alexander Skrypnyk",
+      "url": "https://commons.wikimedia.org/wiki/File:Садиба_письменника_І._П._Котляревського_ALX7029_09.jpg",
+      "license": "3.0",
+      "year": "2007"
     }
   }
 }

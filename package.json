@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite frontend",
     "build": "tsc --noEmit && vite build frontend",
-    "test": "node tests/geometry.mjs",
+    "test": "node tests/geometry.mjs && node --test tests/*.test.mjs",
     "model": "node scripts/export-altanka.mjs",
     "standalone": "node scripts/standalone.mjs"
   },

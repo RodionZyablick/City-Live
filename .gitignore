@@ -5,3 +5,4 @@ dist/
 .tools/
 *.blend1
 *.blend2
+/CityLive.bundle
