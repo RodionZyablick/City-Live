@@ -1,6 +1,7 @@
 import { world, clamp } from './engine.js'
 import { traceWalk } from './walk.js'
 import district from '../../content/poltava/ivanova-hora.json'
+import overview from '../../content/poltava/city-map.json'
 
 const colors = {
   wood: '#9ab59a',
@@ -13,9 +14,46 @@ const colors = {
 }
 const layers = Object.keys(colors)
 const ground = '#ece6d3'
+// The coarse city layer sits under the detailed district so the whole of Poltava can be explored.
+const cityColors = {
+  wood: '#a9c2a3',
+  park: '#c2d2ad',
+  water: '#a8c8c6',
+  river: '#a8c8c6',
+  road: '#fffdf3',
+}
+const cityLayers = Object.keys(cityColors)
+const lineKinds = new Set(['road', 'path', 'river'])
+const minLevel = 12.5
+const maxLevel = 20
+
+// Grow a line with the zoom like the district streets, but keep it visible over the whole city.
+const lineWidth = (width) => [
+  'interpolate',
+  ['exponential', 2],
+  ['zoom'],
+  11,
+  0.8,
+  15,
+  ['*', width, 0.65],
+  20,
+  ['*', width, 19],
+]
 
 function mapStyle() {
   const styleLayers = [{ id: 'ground', type: 'background', paint: { 'background-color': ground } }]
+  for (const kind of cityLayers) {
+    const line = lineKinds.has(kind)
+    styleLayers.push({
+      id: 'city-' + kind,
+      source: 'city',
+      filter: ['==', ['get', 'kind'], kind],
+      type: line ? 'line' : 'fill',
+      paint: line
+        ? { 'line-color': cityColors[kind], 'line-width': lineWidth(['get', 'width']) }
+        : { 'fill-color': cityColors[kind] },
+    })
+  }
   for (const kind of layers) {
     const line = kind === 'road' || kind === 'path'
     const width = kind === 'path' ? 1.7 : ['get', 'width']
@@ -38,6 +76,8 @@ function mapStyle() {
       source: 'district',
       filter: ['==', ['get', 'kind'], kind],
       type: line ? 'line' : 'fill',
+      // Houses only blur together in the whole-city view.
+      minzoom: kind === 'building' ? 14 : 0,
       paint,
     })
   }
@@ -45,6 +85,7 @@ function mapStyle() {
     id: 'roofs',
     source: 'district',
     type: 'fill-extrusion',
+    minzoom: 14,
     filter: ['==', ['get', 'kind'], 'building'],
     paint: {
       'fill-extrusion-color': '#e8ca9e',
@@ -52,12 +93,36 @@ function mapStyle() {
       'fill-extrusion-opacity': 0.94,
     },
   })
-  return {
-    version: 8,
-    sources: { district: { type: 'geojson', data: district } },
-    layers: styleLayers,
+  const sources = {
+    city: { type: 'geojson', data: overview },
+    district: { type: 'geojson', data: district },
   }
+  return { version: 8, sources, layers: styleLayers }
 }
+
+// Keep each feature's extent so the canvas fallback draws only what is on screen.
+const drawable = [
+  ...cityLayers.map((kind) => [kind, cityColors[kind], overview]),
+  ...layers.map((kind) => [kind, colors[kind], district]),
+].map(([kind, color, source]) => ({
+  kind,
+  color,
+  features: source.features
+    .filter((f) => f.properties.kind === kind)
+    .map((f) => {
+      const points =
+        f.geometry.type === 'LineString' ? f.geometry.coordinates : f.geometry.coordinates[0]
+      const corners = points.map((p) => world(p, 0))
+      const xs = corners.map(([x]) => x),
+        ys = corners.map(([, y]) => y)
+      return {
+        line: f.geometry.type === 'LineString',
+        points,
+        width: f.properties.width,
+        box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+      }
+    }),
+}))
 
 // Draw the local street plan immediately, including on devices without WebGL.
 function flatPlan(canvas, center, zoom) {
@@ -76,18 +141,24 @@ function flatPlan(canvas, center, zoom) {
     return [x - offset[0] + width / 2, y - offset[1] + height / 2]
   }
   const scale = 2 ** (zoom - 17) * 1.3
+  const tile = 2 ** zoom
+  const view = [
+    offset[0] - width / 2,
+    offset[1] - height / 2,
+    offset[0] + width / 2,
+    offset[1] + height / 2,
+  ]
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  for (const kind of layers) {
-    ctx.fillStyle = ctx.strokeStyle = colors[kind]
-    for (const { geometry, properties } of district.features) {
-      if (properties.kind !== kind) continue
-      const line = geometry.type === 'LineString'
-      const points = line ? geometry.coordinates : geometry.coordinates[0]
+  for (const { kind, color, features } of drawable) {
+    ctx.fillStyle = ctx.strokeStyle = color
+    for (const { line, points, width: size, box } of features) {
+      if (box[2] * tile < view[0] || box[0] * tile > view[2]) continue
+      if (box[3] * tile < view[1] || box[1] * tile > view[3]) continue
       ctx.beginPath()
       for (const pair of points) ctx.lineTo(...project(pair))
       if (line) {
-        ctx.lineWidth = (properties.width || 1.6) * scale
+        ctx.lineWidth = Math.max((size || 1.6) * scale, kind === 'path' ? 0 : 0.8)
         ctx.stroke()
       } else ctx.fill()
     }
@@ -95,97 +166,168 @@ function flatPlan(canvas, center, zoom) {
   return project
 }
 
-export function createMap(root, city, select) {
+function unworld([x, y], z) {
+  const scale = 256 * 2 ** z
+  const lon = (x / scale - 0.5) * 360
+  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / scale))) * 180) / Math.PI
+  return [lon, lat]
+}
+
+// spots: every place with lon/lat, the two 3D scenes first. select(i) opens spots[i].
+export function createMap(root, city, spots, select) {
   const get = (selector) => root.querySelector(selector)
   const flat = get('#plan')
   const container = get('#tiles')
   const mode = get('#perspective')
-  const places = city.locations.map((p) => [p.lon, p.lat])
+  const places = spots.map((p) => [Number(p.lon), Number(p.lat)])
   const walk = traceWalk(district, city.walk.segments)
-  const home = walk.center.slice()
+  const hill = [...walk.points, ...places.slice(0, 2)]
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const center = home.slice()
+  const center = walk.center.slice()
   const distance = '≈' + Math.round(walk.meters / 5) * 5 + ' м'
   get('#walk small').textContent = 'Прогулянка · ' + distance
   get('#walk strong').textContent = city.walk.destination
-  const pins = city.locations.map((place, i) => {
+  const pins = spots.map((place, i) => {
     const pin = document.createElement('button')
     pin.className = 'pin'
-    pin.innerHTML = '0' + (i + 1) + '<span>' + place.name + '</span>'
+    if (place.category === 'Парки й природа') pin.dataset.green = ''
+    pin.innerHTML = String(i + 1).padStart(2, '0') + '<span>' + place.name + '</span>'
     pin.onclick = () => select(i)
     root.append(pin)
     return pin
   })
+  const widths = []
+  const label = get('#mapLabel span')
   const route = get('#route')
+  const hillPaths = route.querySelectorAll('.border, .trail')
+  const tourPaths = route.querySelectorAll('.tourBorder, .tour')
+  let tour = null
   function position(el, [x, y]) {
     el.style.left = x + 'px'
     el.style.top = y + 'px'
   }
-  function layout(project, level) {
+  const pathOf = (points) =>
+    'M' + points.map(([x, y]) => x.toFixed(2) + ',' + y.toFixed(2)).join('L')
+  function layout(project, level, [low, high]) {
     const points = places.map(project)
+    const margin = Math.min(root.clientWidth * 0.175, 82.5) + 6
+    const shown = []
+    // Over the whole city the names would cover each other: show them on hover or focus only.
+    const far = level < (map ? 14.5 : 15.5)
+    root.classList.toggle('far', far)
     pins.forEach((pin, i) => {
+      const [x, y] = points[i]
       position(pin, points[i])
-      const x = points[i][0]
-      const margin = Math.min(root.clientWidth * 0.175, 82.5) + 6
       pin.style.setProperty(
         '--nudge',
         clamp(clamp(x, margin, root.clientWidth - margin) - x, -30, 30) + 'px',
       )
+      if (pin.hidden) return
+      // Show a name only where it does not run into a name already shown.
+      widths[i] = pin.lastChild.offsetWidth || widths[i] || 120
+      const half = widths[i] / 2 + 6
+      const quiet =
+        far ||
+        shown.some(
+          (other) => Math.abs(other.x - x) < half + other.half && Math.abs(other.y - y) < 46,
+        )
+      pin.classList.toggle('quiet', quiet)
+      if (!quiet) shown.push({ x, y, half })
     })
     const trail = walk.points.map(project)
-    const path = 'M' + trail.map(([x, y]) => x.toFixed(2) + ',' + y.toFixed(2)).join('L')
-    route.querySelectorAll('path').forEach((el) => el.setAttribute('d', path))
+    hillPaths.forEach((el) => el.setAttribute('d', pathOf(trail)))
     const gate = route.querySelector('circle')
     gate.setAttribute('cx', trail.at(-1)[0])
     gate.setAttribute('cy', trail.at(-1)[1])
-    get('#zoomIn').disabled = level >= 19.99
-    get('#zoomOut').disabled = level <= 16.01
-    root.classList.toggle('compact', Math.abs(points[1][0] - points[0][0]) < 162)
+    const line = tour ? pathOf(tour.line.map(project)) : ''
+    tourPaths.forEach((el) => el.setAttribute('d', line))
+    get('#zoomIn').disabled = level >= high - 0.01
+    get('#zoomOut').disabled = level <= low + 0.01
   }
   let zoom,
     map,
     pendingMap,
     disposed = false,
-    drag
+    drag,
+    target
   function redraw() {
     if (!map) {
-      layout(flatPlan(flat, center, zoom), zoom)
+      layout(flatPlan(flat, center, zoom), zoom, [minLevel, maxLevel])
       return
     }
-    layout((coords) => {
-      const { x, y } = map.project(coords)
-      return [x, y]
-    }, map.getZoom())
-  }
-  function reset() {
-    // Leave room around the path for the caption, place labels and controls in both projections.
-    const [left, top] = world(home, 17)
-    const bounds = [...walk.points, ...places].map((point) => world(point, 17))
-    const halfWidth = Math.max(...bounds.map(([x]) => Math.abs(x - left)))
-    const halfHeight = Math.max(...bounds.map(([, y]) => Math.abs(y - top)))
-    const safeWidth = root.clientWidth * 0.37
-    const safeHeight = root.clientHeight * 0.153
-    zoom = clamp(
-      17 + Math.log2(Math.min(safeWidth / halfWidth, safeHeight / halfHeight)),
-      17,
-      19.25,
+    layout(
+      (coords) => {
+        const { x, y } = map.project(coords)
+        return [x, y]
+      },
+      map.getZoom(),
+      [minLevel - 1, maxLevel],
     )
-    center.splice(0, 2, ...home)
+  }
+  // Fit points into the free middle of the map, leaving room for the caption and controls.
+  function frame(points, highest, safe = [0.4, 0.24], lift = 0.06) {
+    target = [points, highest, safe, lift]
+    const corners = points.map((point) => world(point, 17))
+    const xs = corners.map(([x]) => x),
+      ys = corners.map(([, y]) => y)
+    const middle = [
+      (Math.min(...xs) + Math.max(...xs)) / 2,
+      (Math.min(...ys) + Math.max(...ys)) / 2,
+    ]
+    const halfWidth = (Math.max(...xs) - Math.min(...xs)) / 2 || 1
+    const halfHeight = (Math.max(...ys) - Math.min(...ys)) / 2 || 1
+    const fit = Math.min(
+      (root.clientWidth * safe[0]) / halfWidth,
+      (root.clientHeight * safe[1]) / halfHeight,
+    )
+    zoom = clamp(17 + Math.log2(fit), minLevel, highest)
+    // Sit the points a little above the middle, clear of the route card at the bottom.
+    middle[1] += lift * root.clientHeight * 2 ** (17 - zoom)
+    center.splice(0, 2, ...unworld(middle, 17))
     if (map) {
       map.resize()
-      map.jumpTo({ center: home, zoom: zoom - 1, bearing: 0 })
+      map.jumpTo({ center, zoom: zoom - 1, bearing: 0 })
     }
     redraw()
+  }
+  // Refit whatever is in view, for example after the window changes size.
+  function reset() {
+    if (target) frame(...target)
+  }
+  function home() {
+    showTour(null)
+    frame(hill, 19.25, [0.37, 0.153], 0)
+  }
+  function showTour(next) {
+    tour = next
+    const stops = new Set(next?.stops ?? [])
+    pins.forEach((pin, i) => pin.classList.toggle('dim', !!next && !stops.has(spots[i].id)))
+    route.classList.toggle('touring', !!next)
+    if (next) {
+      // A walk replaces any search filter, so all of its stops are on the map.
+      pins.forEach((pin) => (pin.hidden = false))
+      route.classList.remove('filtered')
+      label.textContent = next.name
+      frame(next.line, 18.5)
+    }
   }
   function zoomBy(step) {
     if (map) {
       map.zoomTo(map.getZoom() + step, { duration: motion.matches ? 0 : 260 })
     } else {
-      zoom = clamp(zoom + step, 16, 20)
+      zoom = clamp(zoom + step, minLevel, maxLevel)
       redraw()
     }
   }
-  get('#center').onclick = reset
+  get('#center').onclick = () => {
+    filter(spots)
+    home()
+  }
+  get('#overview').onclick = () =>
+    frame(
+      places.filter((_, i) => !pins[i].hidden),
+      17,
+    )
   get('#zoomIn').onclick = () => zoomBy(1)
   get('#zoomOut').onclick = () => zoomBy(-1)
   flat.onpointerdown = (e) => {
@@ -195,22 +337,24 @@ export function createMap(root, city, select) {
   flat.onlostpointercapture = () => (drag = null)
   flat.onpointermove = (e) => {
     if (!drag) return
-    const scale = 256 * 2 ** zoom
-    const [west, south, east, north] = district.bbox
-    center[0] = clamp(((drag[2] + drag[0] - e.clientX) / scale - 0.5) * 360, west, east)
-    center[1] = clamp(
-      (Math.atan(Math.sinh(Math.PI * (1 - (2 * (drag[3] + drag[1] - e.clientY)) / scale))) * 180) /
-        Math.PI,
-      south,
-      north,
-    )
+    const [west, south, east, north] = overview.bbox
+    const [lon, lat] = unworld([drag[2] + drag[0] - e.clientX, drag[3] + drag[1] - e.clientY], zoom)
+    center[0] = clamp(lon, west, east)
+    center[1] = clamp(lat, south, north)
     redraw()
   }
-  reset()
+  home()
   async function loadMap() {
     const { createVectorMap } = await import('./vector-map.js')
     if (disposed) return
-    const candidate = createVectorMap(container, center, zoom - 1, mapStyle(), district.bbox)
+    const candidate = createVectorMap(
+      container,
+      center,
+      zoom - 1,
+      mapStyle(),
+      overview.bbox,
+      minLevel - 1,
+    )
     pendingMap = candidate
     candidate.once('load', () => {
       if (disposed) return
@@ -237,20 +381,28 @@ export function createMap(root, city, select) {
   if (document.querySelector('#model').getContext('webgl2')) {
     loadMap().catch((error) => console.warn('MapLibre unavailable', error.message))
   }
+  function filter(visible) {
+    showTour(null)
+    pins.forEach((pin, i) => (pin.hidden = !visible.includes(spots[i])))
+    const all = visible.length === pins.length
+    route.classList.toggle('filtered', !all)
+    label.textContent = all ? city.walk.name : 'На карті · ' + visible.length + ' з ' + pins.length
+    if (all) home()
+    else if (visible.length)
+      frame(
+        visible.map((p) => [Number(p.lon), Number(p.lat)]),
+        17.5,
+      )
+  }
   return {
     distance,
-    filter(visible) {
-      pins.forEach((pin, i) => (pin.hidden = !visible.includes(city.locations[i])))
-      route.classList.toggle(
-        'filtered',
-        pins.some((pin) => pin.hidden),
-      )
-      get('#mapLabel span').textContent =
-        visible.length === pins.length
-          ? city.walk.name
-          : 'На карті · ' + visible.length + ' з ' + pins.length
-    },
+    filter,
     reset,
+    showTour,
+    focus(spot) {
+      filter(spots)
+      frame([[Number(spot.lon), Number(spot.lat)]], 17.5)
+    },
     dispose() {
       disposed = true
       pendingMap?.remove()

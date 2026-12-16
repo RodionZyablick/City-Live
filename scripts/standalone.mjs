@@ -7,10 +7,13 @@ function dataUri(file, type) {
 }
 
 const city = JSON.parse(read('content/poltava/city.json'))
+const guide = JSON.parse(read('content/poltava/places.json'))
 const media = {}
+// City guide photos travel as small previews only: the large ones would add about 5 MB.
 for (const file of [
   ...Object.values(city.photos).map((photo) => photo.file),
   ...city.locations.map((place) => place.thumbnail),
+  ...[...guide.places, ...guide.trips].map((item) => item.photo.thumbnail),
 ]) {
   media[file] = dataUri('frontend/public/media/poltava/images/' + file, 'image/webp')
 }

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import markup from './scene.html?raw'
 import { mount } from './view.js'
 import city from '../../content/poltava/city.json'
+import guide from '../../content/poltava/places.json'
 import '@fontsource-variable/lora'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/inter'
@@ -12,6 +13,10 @@ const media = Object.fromEntries(
   [
     ...Object.values(city.photos).map((photo) => photo.file),
     ...city.locations.map((place) => place.thumbnail),
+    ...[...guide.places, ...guide.trips].flatMap((item) => [
+      item.photo.local,
+      item.photo.thumbnail,
+    ]),
     'lilacs-1080.webp',
     'lilacs-1920.webp',
     'yard-960.webp',

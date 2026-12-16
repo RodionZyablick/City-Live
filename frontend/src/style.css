@@ -546,11 +546,32 @@ h2 {
   font-size: 14px;
   font-weight: 700;
 }
-#map.compact .pin {
+#map.far .pin {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  font-size: 11px;
   box-shadow: 0 0 0 4px #fff7;
 }
-#map.compact .pin span {
+#map.far .pin span {
+  top: 38px;
+}
+.pin[data-green] {
+  background: #3d6b4a;
+}
+.pin.dim {
+  opacity: 0.4;
+}
+.pin.quiet span {
   display: none;
+}
+.pin.quiet:hover,
+.pin.quiet:focus-visible {
+  z-index: 3;
+}
+.pin.quiet:hover span,
+.pin.quiet:focus-visible span {
+  display: block;
 }
 #plan {
   cursor: grab;
@@ -563,8 +584,21 @@ h2 {
   fill: none;
   pointer-events: none;
 }
-#route.filtered {
+#route.filtered .border,
+#route.filtered .trail,
+#route.filtered circle,
+#route.touring .border,
+#route.touring .trail,
+#route.touring circle {
   opacity: 0.25;
+}
+#route .tourBorder {
+  stroke: var(--milk);
+  stroke-width: 8px;
+}
+#route .tour {
+  stroke: var(--pine);
+  stroke-width: 4px;
 }
 #route .border {
   stroke: var(--milk);
@@ -811,6 +845,43 @@ dialog button:hover {
 }
 #article .primary:hover {
   background: var(--clay);
+}
+figure.mini img {
+  width: 240px;
+  max-width: 100%;
+  border-radius: 10px;
+}
+#article h4 {
+  font:
+    500 21px 'Lora Variable',
+    Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  margin: 6px 0 8px;
+}
+#article > h4 {
+  margin-top: 34px;
+}
+.tourCard {
+  border-top: 1px solid #163b3333;
+  padding-top: 18px;
+  margin-top: 18px;
+}
+.tourCard small {
+  color: var(--clay);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.tourCard ol {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.tourCard .primary {
+  width: 100%;
 }
 #article .save[aria-pressed='true'] {
   color: var(--clay);

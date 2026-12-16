@@ -23,6 +23,7 @@
 | `npm run format` | Отформатировать код Prettier (`format:check` только проверяет) |
 | `npm run build` | Выполнить проверку TypeScript и собрать сайт в `frontend/dist/` |
 | `npm run standalone` | Пересобрать автономный `index.html` в корне |
+| `node scripts/export-city-map.mjs` | Заново выгрузить обзорную карту города из OpenStreetMap (нужна сеть) |
 
 Редактируйте `frontend/src/` и `content/poltava/`. После изменений пересоберите обе версии. На устройствах без WebGL2 используется упрощённая сцена Canvas 2D и плоская карта.
 

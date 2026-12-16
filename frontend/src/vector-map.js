@@ -5,7 +5,7 @@ import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw'
 const worker = new Blob([workerSource], { type: 'text/javascript' })
 setWorkerUrl(URL.createObjectURL(worker))
 
-export function createVectorMap(container, center, zoom, style, bounds) {
+export function createVectorMap(container, center, zoom, style, bounds, minZoom) {
   const [west, south, east, north] = bounds
   return new Map({
     container,
@@ -18,7 +18,7 @@ export function createVectorMap(container, center, zoom, style, bounds) {
     ],
     pitch: 42,
     maxPitch: 60,
-    minZoom: 16,
+    minZoom,
     maxZoom: 20,
     scrollZoom: false,
     dragRotate: false,
