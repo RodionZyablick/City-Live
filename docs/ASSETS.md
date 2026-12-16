@@ -25,7 +25,7 @@
 
 ### Места, маршруты и поездки
 
-Фото для `content/poltava/places.json`. Масштабированы до 1440 × 1080 и преобразованы в WebP. Миниатюры `*-240.webp` сделаны из тех же кадров, лицензии совпадают. Фото Сампсониевской церкви и Опишни взяты с Commons в ширине 1920 px.
+Фото для `content/poltava/places.json`. Масштабированы до 1440 × 1080 и преобразованы в WebP. Миниатюры `*-240.webp` сделаны из тех же кадров, лицензии совпадают. Фото Сампсониевской церкви, Опишни и трёх природных мест взяты с Commons в ширине до 1920 px.
 
 | Файл | Оригинал | Автор | Лицензия |
 | --- | --- | --- | --- |
@@ -44,6 +44,9 @@
 | `sampson-1440.webp` | [Біла церква з центральною банею серед дерев](<https://commons.wikimedia.org/wiki/File:Saint_Sampson's_Church_(near_Poltava).JPG>) | Batsv | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `opishnia-1440.webp` | [Мальовані глечики на гілці на тлі архівного фото гончаря в музеї](<https://commons.wikimedia.org/wiki/File:Ceramic_Sculpture_with_Period_Photo_-_National_Museum_of_Ukrainian_Pottery_-_Opishnya_-_Ukraine_-_03_(28994300697).jpg>) | Adam Jones | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 | `dykanka-1440.webp` | [Тріумфальна арка з колонами біля дороги на Диканьку](<https://commons.wikimedia.org/wiki/File:Triumphal_Arch_in_Dykanka_(2019-05-10)_01.jpg>) | Oleh Kushch | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `peremoha-1440.webp` | [Осіння алея парку, укрита жовтим листям](<https://commons.wikimedia.org/wiki/File:Парк_Перемога_(Полтава)_2.JPG>) | Batsv | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `dendropark-1440.webp` | [Ставок у дендропарку серед густих дерев і верб](<https://commons.wikimedia.org/wiki/File:Poltava_Dendropark_2018_(05).jpg>) | Batsv | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `vorskla-1440.webp` | [Піщаний пляж на Ворсклі, над лісом на горі — монастир](<https://commons.wikimedia.org/wiki/File:Vorskla_Poltava.JPG>) | Paffka | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 
 ## География и история
 
@@ -51,7 +54,7 @@
 - Маршрут идёт по отрезкам пешеходных дорожек OSM [979340973](https://www.openstreetmap.org/way/979340973), [165065108](https://www.openstreetmap.org/way/165065108), [131215785](https://www.openstreetmap.org/way/131215785) и [888205709](https://www.openstreetmap.org/way/888205709) до точки пересечения с оградой [1172868733](https://www.openstreetmap.org/node/1172868733). Эти отрезки входят в производную базу ODbL. Расстояние от края площадки около 175 м. Внутренний двор исключён. Виртуальная схема не учитывает закрытия проходов.
 
 - [Біла альтанка на Visit Poltava](https://www.visitpoltava.com/uk/historydata/view?id=38) — история, форма, количество колонн и цитата Котляревского. [Музей-садиба](https://commons.wikimedia.org/wiki/Category:Memorial_Complex_of_I.P.Kotlyarevsky) — дата открытия и адрес.
-- [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Производная база `content/poltava/ivanova-hora.json` распространяется по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Из [выгрузки от 14 декабря 2026](https://api.openstreetmap.org/api/0.6/map.json?bbox=34.5627,49.5781,34.5747,49.5851) выбраны 730 объектов. Сохранены контуры и классы, координаты округлены. Для зданий без указанной высоты использованы этажность или ориентир в пять метров. Контур альтанки на карте показан низким основанием. Маркеры привязаны к [альтанке](https://www.openstreetmap.org/way/165189776) и [дому Котляревского](https://www.openstreetmap.org/way/101576227).
+- [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Обзорная карта города `content/poltava/city-map.json` (парки, лес, вода, Ворскла и главные улицы) собрана скриптом `scripts/export-city-map.mjs` из OSM 16 декабря 2026 года и тоже распространяется по ODbL 1.0. Линии маршрутов в `places.json` построены пешим профилем OSRM по данным OSM. Производная база `content/poltava/ivanova-hora.json` распространяется по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Из [выгрузки от 14 декабря 2026](https://api.openstreetmap.org/api/0.6/map.json?bbox=34.5627,49.5781,34.5747,49.5851) выбраны 730 объектов. Сохранены контуры и классы, координаты округлены. Для зданий без указанной высоты использованы этажность или ориентир в пять метров. Контур альтанки на карте показан низким основанием. Маркеры привязаны к [альтанке](https://www.openstreetmap.org/way/165189776) и [дому Котляревского](https://www.openstreetmap.org/way/101576227).
 - [Open-Meteo](https://open-meteo.com/) — текущая температура в точке первой достопримечательности.
 
 ## Шрифты и библиотеки

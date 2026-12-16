@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
+import { measurePath } from '../frontend/src/walk.js'
 
 const read = (name) =>
   JSON.parse(readFileSync(new URL('../content/poltava/' + name + '.json', import.meta.url)))
@@ -67,4 +68,29 @@ test('routes visit known places and their length is the sum of the walked legs',
       city.locations.some((p) => p.id === id),
       id,
     )
+})
+
+test('each route line follows the walked legs from the first stop to the last', () => {
+  const at = (id) => {
+    const place = data.places.find((p) => p.id === id) ?? city.locations.find((p) => p.id === id)
+    return [place.lon, place.lat]
+  }
+  for (const route of data.routes) {
+    const line = route.line
+    assert.ok(line.length > 2, route.id)
+    // Simplification may only shave a little off the measured footway length.
+    assert.ok(Math.abs(measurePath(line) - route.meters) < route.meters * 0.02, route.id)
+    assert.ok(measurePath([line[0], at(route.stops[0])]) < 80, route.id + ' start')
+    assert.ok(measurePath([line.at(-1), at(route.stops.at(-1))]) < 80, route.id + ' end')
+  }
+})
+
+test('the city overview map covers every place and stays light enough to embed', () => {
+  const overview = read('city-map')
+  const [west, south, east, north] = overview.bbox
+  for (const p of [...data.places, ...city.locations])
+    assert.ok(p.lon > west && p.lon < east && p.lat > south && p.lat < north, p.id)
+  const kinds = new Set(overview.features.map((f) => f.properties.kind))
+  for (const kind of ['wood', 'park', 'water', 'river', 'road']) assert.ok(kinds.has(kind), kind)
+  assert.ok(JSON.stringify(overview).length < 500_000)
 })
