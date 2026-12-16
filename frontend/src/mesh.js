@@ -1,4 +1,4 @@
-import { add, sub, mul, cross, unit, dot } from './engine.js'
+import { add, sub, mul, cross, unit } from './engine.js'
 
 // Model space is right-handed, Y up. A triangle is a quad with one collapsed
 // edge so the WebGL and software renderers can consume the same vertex stream.

@@ -7,6 +7,10 @@
     "dev": "vite frontend",
     "build": "tsc --noEmit && vite build frontend",
     "test": "node tests/geometry.mjs && node --test tests/*.test.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm test && npm run build",
     "model": "node scripts/export-altanka.mjs",
     "standalone": "node scripts/standalone.mjs"
   },
@@ -19,12 +23,18 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@gltf-transform/core": "^4.5.1",
     "@napi-rs/canvas": "^1.2.1",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "gltf-validator": "^2.0.0-dev.3.10",
+    "prettier": "^3.10.3",
     "typescript": "^5.8.3",
+    "typescript-eslint": "^8.76.0",
     "vite": "^7.0.0"
   }
 }

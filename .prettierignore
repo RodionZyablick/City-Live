@@ -1,0 +1,8 @@
+node_modules/
+.tools/
+frontend/dist/
+frontend/public/
+index.html
+package-lock.json
+content/poltava/ivanova-hora.json
+*.md
