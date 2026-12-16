@@ -6,3 +6,5 @@ index.html
 package-lock.json
 content/poltava/ivanova-hora.json
 *.md
+# Playwright CLI snippets are bare expressions; Prettier would prefix them with ";".
+tests/browser/

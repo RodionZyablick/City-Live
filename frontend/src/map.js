@@ -24,7 +24,12 @@ const cityColors = {
 }
 const cityLayers = Object.keys(cityColors)
 const lineKinds = new Set(['road', 'path', 'river'])
-const minLevel = 12.5
+const minLevel = 11.5
+// Let the view move half a city past the data, so points can sit clear of the controls.
+const roam = (([west, south, east, north]) => {
+  const [x, y] = [(east - west) / 2, (north - south) / 2]
+  return [west - x, south - y, east + x, north + y]
+})(overview.bbox)
 const maxLevel = 20
 
 // Grow a line with the zoom like the district streets, but keep it visible over the whole city.
@@ -267,9 +272,31 @@ export function createMap(root, city, spots, select) {
       [minLevel - 1, maxLevel],
     )
   }
-  // Fit points into the free middle of the map, leaving room for the caption and controls.
-  function frame(points, highest, safe = [0.4, 0.24], lift = 0.06) {
-    target = [points, highest, safe, lift]
+  // The part of the map not covered by the search label, the route card or the buttons.
+  function freeArea() {
+    const box = root.getBoundingClientRect()
+    const scale = box.width / root.offsetWidth || 1
+    const rect = (el) => {
+      const r = el.getBoundingClientRect()
+      return {
+        left: (r.left - box.left) / scale,
+        right: (r.right - box.left) / scale,
+        top: (r.top - box.top) / scale,
+        bottom: (r.bottom - box.top) / scale,
+      }
+    }
+    const area = { left: 24, right: root.clientWidth - 24, top: 0, bottom: root.clientHeight - 40 }
+    area.top = rect(get('#mapLabel')).bottom + 30
+    for (const el of [get('#walk'), get('#mapButtons')]) {
+      const r = rect(el)
+      if (r.right - r.left > r.bottom - r.top) area.bottom = Math.min(area.bottom, r.top - 40)
+      else area.right = Math.min(area.right, r.left - 30)
+    }
+    return area
+  }
+  // Fit points into the free part of the map. The opening view keeps its tuned proportions.
+  function frame(points, highest, safe) {
+    target = [points, highest, safe]
     const corners = points.map((point) => world(point, 17))
     const xs = corners.map(([x]) => x),
       ys = corners.map(([, y]) => y)
@@ -279,13 +306,23 @@ export function createMap(root, city, spots, select) {
     ]
     const halfWidth = (Math.max(...xs) - Math.min(...xs)) / 2 || 1
     const halfHeight = (Math.max(...ys) - Math.min(...ys)) / 2 || 1
+    const area = safe
+      ? {
+          left: root.clientWidth * (0.5 - safe[0]),
+          right: root.clientWidth * (0.5 + safe[0]),
+          top: root.clientHeight * (0.5 - safe[1]),
+          bottom: root.clientHeight * (0.5 + safe[1]),
+        }
+      : freeArea()
     const fit = Math.min(
-      (root.clientWidth * safe[0]) / halfWidth,
-      (root.clientHeight * safe[1]) / halfHeight,
+      (area.right - area.left) / 2 / halfWidth,
+      (area.bottom - area.top) / 2 / halfHeight,
     )
     zoom = clamp(17 + Math.log2(fit), minLevel, highest)
-    // Sit the points a little above the middle, clear of the route card at the bottom.
-    middle[1] += lift * root.clientHeight * 2 ** (17 - zoom)
+    // Move the view so the points sit in the middle of the free area.
+    const shift = 2 ** (17 - zoom)
+    middle[0] -= ((area.left + area.right) / 2 - root.clientWidth / 2) * shift
+    middle[1] -= ((area.top + area.bottom) / 2 - root.clientHeight / 2) * shift
     center.splice(0, 2, ...unworld(middle, 17))
     if (map) {
       map.resize()
@@ -300,7 +337,7 @@ export function createMap(root, city, spots, select) {
   function home() {
     showTour(null)
     if (pins.every((pin) => !pin.hidden)) label.textContent = city.walk.name
-    frame(hill, 19.25, [0.37, 0.153], 0)
+    frame(hill, 19.25, [0.37, 0.153])
   }
   function showTour(next) {
     tour = next
@@ -343,7 +380,7 @@ export function createMap(root, city, spots, select) {
   flat.onlostpointercapture = () => (drag = null)
   flat.onpointermove = (e) => {
     if (!drag) return
-    const [west, south, east, north] = overview.bbox
+    const [west, south, east, north] = roam
     const [lon, lat] = unworld([drag[2] + drag[0] - e.clientX, drag[3] + drag[1] - e.clientY], zoom)
     center[0] = clamp(lon, west, east)
     center[1] = clamp(lat, south, north)
@@ -353,14 +390,7 @@ export function createMap(root, city, spots, select) {
   async function loadMap() {
     const { createVectorMap } = await import('./vector-map.js')
     if (disposed) return
-    const candidate = createVectorMap(
-      container,
-      center,
-      zoom - 1,
-      mapStyle(),
-      overview.bbox,
-      minLevel - 1,
-    )
+    const candidate = createVectorMap(container, center, zoom - 1, mapStyle(), roam, minLevel - 1)
     pendingMap = candidate
     candidate.once('load', () => {
       if (disposed) return

@@ -22,10 +22,26 @@ async (page) => {
       const box = document.querySelector('#map').getBoundingClientRect()
       return [...document.querySelectorAll('.pin')].filter((pin) => {
         const r = pin.getBoundingClientRect()
-        return r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom
+        return (
+          r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom
+        )
       }).length
     })
     if (inside !== 18) throw Error(name + ': whole city shows ' + inside + ' of 18 pins')
+    const covered = await page.evaluate(() => {
+      const cover = ['#walk', '#mapButtons', '#mapLabel'].map((s) =>
+        document.querySelector(s).getBoundingClientRect(),
+      )
+      return [...document.querySelectorAll('.pin')]
+        .filter((pin) => {
+          const r = pin.getBoundingClientRect()
+          return cover.some(
+            (c) => r.right > c.left && r.left < c.right && r.bottom > c.top && r.top < c.bottom,
+          )
+        })
+        .map((pin) => pin.getAttribute('aria-label'))
+    })
+    if (covered.length) throw Error(name + ': controls cover ' + covered.join(', '))
     await page.screenshot({ path: 'city-' + name + '.jpg', quality: 85 })
 
     await page.locator('#mapLabel').click()
@@ -56,6 +72,7 @@ async (page) => {
   }
   await check('390', 390, 844)
   await check('1440', 1440, 900)
+  await check('655', 655, 657)
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
