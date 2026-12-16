@@ -57,7 +57,10 @@ function mount(root, city, media) {
   const motion = matchMedia('(prefers-reduced-motion:reduce)')
   $('#walk img').src = media[city.locations[1].thumbnail]
   const cameras = city.locations.map(() => ({ yaw: 0, tilt: 0, zoom: 1 }))
-  let place, drag, spots, interactive = false
+  let place,
+    drag,
+    spots,
+    interactive = false
   let facadeReady = false
   $('.total').textContent = String(stops.length).padStart(2, '0')
   let w,
@@ -143,8 +146,13 @@ function mount(root, city, media) {
     if (!estate) {
       const crop = photoFrame(motion.matches ? 0 : t, w, h)
       photo.style.transform =
-        'translate3d(' + (crop.x - 316 * crop.scale) + 'px,' +
-        (crop.y - 304 * crop.scale) + 'px,0) scale(' + crop.scale + ')'
+        'translate3d(' +
+        (crop.x - 316 * crop.scale) +
+        'px,' +
+        (crop.y - 304 * crop.scale) +
+        'px,0) scale(' +
+        crop.scale +
+        ')'
       const shift = motion.matches ? 0 : Math.sin(drag.yaw + smooth(0.35, 0.61, t)) * 3
       $('#horizon').style.transform = 'translate3d(' + shift + '%,0,0) scale(1.075)'
     }
@@ -175,25 +183,33 @@ function mount(root, city, media) {
     if (mapOpacity > 0 && !mapController) {
       mapController = createMap(map, city, (i) => openPlace(city.locations[i]))
     }
-    if (mapVisible !== (mapOpacity > 0.9)) {
+    if (mapVisible !== mapOpacity > 0.9) {
       mapVisible = mapOpacity > 0.9
       map.classList.toggle('revealed', mapVisible)
       heart()
     }
     $('.progress b').textContent = String(index + 1).padStart(2, '0')
-    $('.rail div').style.width = (100 * (1 + (stops.length - 1) * p / end)) / stops.length + '%'
+    $('.rail div').style.width = (100 * (1 + ((stops.length - 1) * p) / end)) / stops.length + '%'
     $('#prev').disabled = p < 0.001
     $('#forward').disabled = p > end - 0.001
     const back = index === 4 || index === stops.length - 1
     $('#next').classList.toggle('back', back)
-    const label = index === 4 ? 'До альтанки'
-      : active || back ? 'До карти'
-      : estate ? 'Оглянути в 3D' : 'Гортайте вниз'
+    const label =
+      index === 4
+        ? 'До альтанки'
+        : active || back
+          ? 'До карти'
+          : estate
+            ? 'Оглянути в 3D'
+            : 'Гортайте вниз'
     $('#next span').textContent = label
     $('#next').setAttribute('aria-label', label)
-    $('#format span').textContent = mapOpacity > 0.65 ? 'Джерела'
-      : hasPhoto && fade < 0.5 ? '© ' + city.photos[estate ? 'house' : 'hero'].author
-      : '3D-ескіз'
+    $('#format span').textContent =
+      mapOpacity > 0.65
+        ? 'Джерела'
+        : hasPhoto && fade < 0.5
+          ? '© ' + city.photos[estate ? 'house' : 'hero'].author
+          : '3D-ескіз'
   }
   function schedule() {
     if (!raf) raf = requestAnimationFrame(update)
@@ -243,7 +259,8 @@ function mount(root, city, media) {
   trip.onwheel = trip.ontouchstart = () => moveId?.()
   $('#prev').onclick = () => go(stops[max(0, index - 1)])
   $('#forward').onclick = () => go(stops[min(stops.length - 1, index + 1)])
-  $('#next').onclick = () => go(index === 4 ? 0.69 : index === stops.length - 1 ? 1 : stops[index + 1])
+  $('#next').onclick = () =>
+    go(index === 4 ? 0.69 : index === stops.length - 1 ? 1 : stops[index + 1])
   function toast(s) {
     clearTimeout(toastId)
     $('#toast').textContent = s
@@ -308,7 +325,8 @@ function mount(root, city, media) {
     panel.scrollTop = 0
     $('#close').focus()
   }
-  const link = (url, title) => '<a target="_blank" rel="noopener" href="' + url + '">' + title + ' ↗</a>'
+  const link = (url, title) =>
+    '<a target="_blank" rel="noopener" href="' + url + '">' + title + ' ↗</a>'
   const action = (attr, label) => '<button ' + attr + '>' + label + ' <span>→</span></button>'
   const goto = (n, label) => action('data-to="' + n + '"', label)
   const more = (key, label) => action('data-panel="' + key + '"', label)
@@ -555,7 +573,9 @@ function mount(root, city, media) {
         'ІВАНОВА ГОРА',
         item.name,
         figure(item.photo) +
-          (key === 'estate' ? action('data-to="' + end + '" class="primary"', 'Оглянути садибу в 3D') : '') +
+          (key === 'estate'
+            ? action('data-to="' + end + '" class="primary"', 'Оглянути садибу в 3D')
+            : '') +
           '<p>' +
           item.copy +
           '</p>' +
@@ -597,7 +617,11 @@ function mount(root, city, media) {
     const liked = saved.has(place.id)
     if (mapVisible) $('#like').removeAttribute('aria-pressed')
     else $('#like').setAttribute('aria-pressed', String(liked))
-    $('#like').title = mapVisible ? 'Обрані місця' : liked ? 'Вилучити з обраного' : 'Додати до обраного'
+    $('#like').title = mapVisible
+      ? 'Обрані місця'
+      : liked
+        ? 'Вилучити з обраного'
+        : 'Додати до обраного'
     $('#like').setAttribute('aria-label', $('#like').title)
   }
   selectScene(0)
@@ -622,7 +646,11 @@ function mount(root, city, media) {
     }
     toast(label)
   }
-  const fmt = new Intl.DateTimeFormat('uk-UA', { timeZone: city.zone, hour: '2-digit', minute: '2-digit' })
+  const fmt = new Intl.DateTimeFormat('uk-UA', {
+    timeZone: city.zone,
+    hour: '2-digit',
+    minute: '2-digit',
+  })
   const clock = () => ($('#clock').textContent = fmt.format(new Date()))
   clock()
   const timer = setInterval(clock, 15000)

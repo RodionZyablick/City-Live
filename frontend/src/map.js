@@ -52,7 +52,11 @@ function mapStyle() {
       'fill-extrusion-opacity': 0.94,
     },
   })
-  return { version: 8, sources: { district: { type: 'geojson', data: district } }, layers: styleLayers }
+  return {
+    version: 8,
+    sources: { district: { type: 'geojson', data: district } },
+    layers: styleLayers,
+  }
 }
 
 // Draw the local street plan immediately, including on devices without WebGL.
@@ -161,7 +165,11 @@ export function createMap(root, city, select) {
     const halfHeight = Math.max(...bounds.map(([, y]) => Math.abs(y - top)))
     const safeWidth = root.clientWidth * 0.37
     const safeHeight = root.clientHeight * 0.153
-    zoom = clamp(17 + Math.log2(Math.min(safeWidth / halfWidth, safeHeight / halfHeight)), 17, 19.25)
+    zoom = clamp(
+      17 + Math.log2(Math.min(safeWidth / halfWidth, safeHeight / halfHeight)),
+      17,
+      19.25,
+    )
     center.splice(0, 2, ...home)
     if (map) {
       map.resize()
@@ -191,7 +199,8 @@ export function createMap(root, city, select) {
     const [west, south, east, north] = district.bbox
     center[0] = clamp(((drag[2] + drag[0] - e.clientX) / scale - 0.5) * 360, west, east)
     center[1] = clamp(
-      (Math.atan(Math.sinh(Math.PI * (1 - (2 * (drag[3] + drag[1] - e.clientY)) / scale))) * 180) / Math.PI,
+      (Math.atan(Math.sinh(Math.PI * (1 - (2 * (drag[3] + drag[1] - e.clientY)) / scale))) * 180) /
+        Math.PI,
       south,
       north,
     )
