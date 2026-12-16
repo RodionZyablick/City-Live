@@ -23,6 +23,28 @@
 Файлы `lilacs-1080.webp` и `lilacs-1920.webp` — дополнительные размеры того же кадра Miletanto.
 Для сайта также подготовлены `yard-960.webp` (Бондар Володимир) и две миниатюры карты — `gate-240.webp` (Nataliya Shestakova) и `panorama-240.webp` (V1snyk). Их лицензии совпадают с указанными для соответствующих оригиналов. Даты снимков усадьбы взяты из карточек Commons. Архивная открытка и съёмка двора 2021 года показывают усадьбу с разных сторон.
 
+### Места, маршруты и поездки
+
+Фото для `content/poltava/places.json`. Масштабированы до 1440 × 1080 и преобразованы в WebP. Миниатюры `*-240.webp` сделаны из тех же кадров, лицензии совпадают. Фото Сампсониевской церкви и Опишни взяты с Commons в ширине 1920 px.
+
+| Файл | Оригинал | Автор | Лицензия |
+| --- | --- | --- | --- |
+| `uspensky-1440.webp` | [Білий собор із золотими банями й дзвіницею на Івановій горі](<https://commons.wikimedia.org/wiki/File:UspenskiySoborPoltava2.JPG>) | Batsv | [Public domain, передано автором](https://creativecommons.org/publicdomain/mark/1.0/) |
+| `halushka-1440.webp` | [Миска з галушками й ложкою на постаменті-стільниці](<https://commons.wikimedia.org/wiki/File:Пам'ятник_полтавській_галушці.jpg>) | Andrii Orlov | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `spaska-1440.webp` | [Невелика біла церква з однією банею в сквері](<https://commons.wikimedia.org/wiki/File:Church_of_Holy_Savior,_Poltava_(2019-01-12).jpg>) | Oleh Kushch | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `krychevsky-1440.webp` | [Будинок губернського земства з баштами й зеленим дахом під синім небом](<https://commons.wikimedia.org/wiki/File:Poltava_Constitution_Square_2_Former_District_Council_01_Ver2_(YDS_6522).jpg>) | Nataliya Shestakova | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `theatre-1440.webp` | [Фасад театру з колонадою на вулиці Соборності](<https://commons.wikimedia.org/wiki/File:Обласний_академічний_український_музично-драматичний_театр_імені_М._В._Гоголя_PIC_0886.JPG>) | Posterrr | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `kotliarevsky-1440.webp` | [Бронзове погруддя Котляревського на гранітному постаменті](<https://commons.wikimedia.org/wiki/File:Poltava_Kotliarevskogo_Str._Monument_of_I.Kotliarevskiy_02_(YDS_6438).jpg>) | Nataliya Shestakova | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `glory-1440.webp` | [Колона з орлом серед Корпусного саду й радіальних алей, вигляд згори](<https://commons.wikimedia.org/wiki/File:Glory_monument_-_Kruhla_Square_-_Poltava_-_1.jpg>) | Максим Бондаревский | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `art-1440.webp` | [Будівля художнього музею поблизу Круглої площі](<https://commons.wikimedia.org/wiki/File:Poltava_art_Gallery.jpg>) | Batsv | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `korolenko-1440.webp` | [Одноповерховий будинок садиби серед дерев](<https://commons.wikimedia.org/wiki/File:Садиба-музей_В.Г.Короленка.JPG>) | Vlad2003 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `myrny-1440.webp` | [Білий дерев’яний будинок письменника в саду](<https://commons.wikimedia.org/wiki/File:Будинок-музей_Панаса_Мирного_09.JPG>) | Vlad2003 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `monastery-1440.webp` | [Монастир на зеленій горі над містом, вигляд згори](<https://commons.wikimedia.org/wiki/File:Monastery_of_Feast_of_the_Cross_Poltava_DJI_003811535151.jpg>) | Максим Бондаревский | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `battle-1440.webp` | [Відновлений земляний редут на полі битви](<https://commons.wikimedia.org/wiki/File:Відновлений_редут.jpg>) | ДІКЗ «Поле Полтавської битви» | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `sampson-1440.webp` | [Біла церква з центральною банею серед дерев](<https://commons.wikimedia.org/wiki/File:Saint_Sampson's_Church_(near_Poltava).JPG>) | Batsv | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `opishnia-1440.webp` | [Мальовані глечики на гілці на тлі архівного фото гончаря в музеї](<https://commons.wikimedia.org/wiki/File:Ceramic_Sculpture_with_Period_Photo_-_National_Museum_of_Ukrainian_Pottery_-_Opishnya_-_Ukraine_-_03_(28994300697).jpg>) | Adam Jones | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| `dykanka-1440.webp` | [Тріумфальна арка з колонами біля дороги на Диканьку](<https://commons.wikimedia.org/wiki/File:Triumphal_Arch_in_Dykanka_(2019-05-10)_01.jpg>) | Oleh Kushch | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
 ## География и история
 
 - [История дома на Visit Poltava](https://www.visitpoltava.com/uk/news/view?id=161) и [управление культуры Полтавы](https://kultura-poltava.gov.ua/common/institutions/muzey---sadiba-ipkotlyarevskogo) — реконструкция, рисунок Шевченко, устройство комнат и адрес.

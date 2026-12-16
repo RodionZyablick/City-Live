@@ -1,0 +1,511 @@
+{
+  "updated": "2026-12-16",
+  "about": "Місця, маршрути й поїздки для «Одного дня в Полтаві». Координати з OpenStreetMap, факти з української Вікіпедії (посилання в sources). Довжини маршрутів пораховано пішим профілем OSRM за дорогами OSM. Фото переглянуті й стиснуті у WebP: photo.local (до 1440 × 1080) і photo.thumbnail (до 240 px) лежать у frontend/public/media/poltava/images. Авторство — у docs/ASSETS.md.",
+  "slots": {
+    "dawn": "Світанок",
+    "morning": "Ранок",
+    "day": "День",
+    "evening": "Вечір",
+    "night": "Ніч"
+  },
+  "known": {
+    "altanka": "Біла альтанка",
+    "estate": "Музей-садиба Івана Котляревського"
+  },
+  "places": [
+    {
+      "id": "uspensky",
+      "name": "Свято-Успенський собор",
+      "category": "Храми",
+      "area": "Іванова гора",
+      "slot": "dawn",
+      "lat": 49.582137,
+      "lon": 34.567143,
+      "osm": "relation/1594030",
+      "wikidata": "Q4411501",
+      "visit": "20 хв",
+      "free": true,
+      "copy": "Перший кам’яний собор Полтави будували з 1751 до 1770 року в стилі козацького бароко. У 1934 році його зруйнували, вціліла лише дзвіниця 1774–1801 років. Собор відбудували у 1990–2000-х роках.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%A1%D0%B2%D1%8F%D1%82%D0%BE-%D0%A3%D1%81%D0%BF%D0%B5%D0%BD%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BA%D0%B0%D1%84%D0%B5%D0%B4%D1%80%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80_(%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D0%B0)"
+      ],
+      "photo": {
+        "file": "UspenskiySoborPoltava2.JPG",
+        "url": "https://commons.wikimedia.org/wiki/File:UspenskiySoborPoltava2.JPG",
+        "author": "Batsv",
+        "license": "Public domain",
+        "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "year": "2010",
+        "alt": "Білий собор із золотими банями й дзвіницею на Івановій горі",
+        "status": "reviewed",
+        "local": "uspensky-1440.webp",
+        "thumbnail": "uspensky-240.webp"
+      }
+    },
+    {
+      "id": "halushka",
+      "name": "Пам’ятний знак полтавській галушці",
+      "category": "Пам’ятники",
+      "area": "Іванова гора",
+      "slot": "dawn",
+      "lat": 49.582007,
+      "lon": 34.568606,
+      "osm": "node/2371940502",
+      "wikidata": "Q12138311",
+      "visit": "10 хв",
+      "free": true,
+      "copy": "Велика миска з дванадцятьма бетонними галушками й ложкою стоїть на стільниці, перевитій рушником. Знак відкрили 1 квітня 2006 року, у день народження Миколи Гоголя, який прославив галушки у своїх творах. Автори — Анатолій Чорнощоков і Микола Цись.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%9F%D0%B0%D0%BC'%D1%8F%D1%82%D0%BD%D0%B8%D0%B9_%D0%B7%D0%BD%D0%B0%D0%BA_%D0%BF%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%81%D1%8C%D0%BA%D1%96%D0%B9_%D0%B3%D0%B0%D0%BB%D1%83%D1%88%D1%86%D1%96"
+      ],
+      "photo": {
+        "file": "Пам'ятник полтавській галушці.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D0%BC'%D1%8F%D1%82%D0%BD%D0%B8%D0%BA_%D0%BF%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%81%D1%8C%D0%BA%D1%96%D0%B9_%D0%B3%D0%B0%D0%BB%D1%83%D1%88%D1%86%D1%96.jpg",
+        "author": "Andrii Orlov",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "year": "2021",
+        "alt": "Миска з галушками й ложкою на постаменті-стільниці",
+        "status": "reviewed",
+        "local": "halushka-1440.webp",
+        "thumbnail": "halushka-240.webp"
+      }
+    },
+    {
+      "id": "spaska",
+      "name": "Спаська церква",
+      "category": "Храми",
+      "area": "Середмістя",
+      "slot": "morning",
+      "lat": 49.584167,
+      "lon": 34.564167,
+      "wikidata": "Q4430900",
+      "visit": "15 хв",
+      "free": true,
+      "copy": "Дерев’яну Спаську церкву звели 1706 року. Щоб зберегти її, у 1845-му над нею збудували мурований «футляр», а 1847 року поруч поставили дзвіницю. За переказами, саме тут після Полтавської битви відслужили молебень.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%A1%D0%BF%D0%B0%D1%81%D1%8C%D0%BA%D0%B0_%D1%86%D0%B5%D1%80%D0%BA%D0%B2%D0%B0_(%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D0%B0)"
+      ],
+      "photo": {
+        "file": "Church of Holy Savior, Poltava (2019-01-12).jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Church_of_Holy_Savior,_Poltava_(2019-01-12).jpg",
+        "author": "Oleh Kushch",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "year": "2019",
+        "alt": "Невелика біла церква з однією банею в сквері",
+        "status": "reviewed",
+        "local": "spaska-1440.webp",
+        "thumbnail": "spaska-240.webp"
+      }
+    },
+    {
+      "id": "krychevsky",
+      "name": "Краєзнавчий музей імені Василя Кричевського",
+      "category": "Музеї",
+      "area": "Середмістя",
+      "slot": "day",
+      "lat": 49.583484,
+      "lon": 34.561392,
+      "osm": "way/437030028",
+      "wikidata": "Q3868374",
+      "visit": "1–1,5 год",
+      "copy": "Будинок губернського земства звели у 1903–1908 роках за проєктом Василя Кричевського. Це перший на Полтавщині зразок українського модерну: шестикутні вікна, башти й майоліка, виготовлена гончарями з Опішні. Усередині — близько 300 тисяч експонатів, від ґрунтів Докучаєва до вишивок і кераміки.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%91%D1%83%D0%B4%D0%B8%D0%BD%D0%BE%D0%BA_%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%81%D1%8C%D0%BA%D0%BE%D0%B3%D0%BE_%D0%B3%D1%83%D0%B1%D0%B5%D1%80%D0%BD%D1%81%D1%8C%D0%BA%D0%BE%D0%B3%D0%BE_%D0%B7%D0%B5%D0%BC%D1%81%D1%82%D0%B2%D0%B0",
+        "https://uk.wikipedia.org/wiki/%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BA%D1%80%D0%B0%D1%94%D0%B7%D0%BD%D0%B0%D0%B2%D1%87%D0%B8%D0%B9_%D0%BC%D1%83%D0%B7%D0%B5%D0%B9"
+      ],
+      "photo": {
+        "file": "Poltava Constitution Square 2 Former District Council 01 Ver2 (YDS 6522).jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Poltava_Constitution_Square_2_Former_District_Council_01_Ver2_(YDS_6522).jpg",
+        "author": "Nataliya Shestakova",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "year": "2016",
+        "alt": "Будинок губернського земства з баштами й зеленим дахом під синім небом",
+        "status": "reviewed",
+        "local": "krychevsky-1440.webp",
+        "thumbnail": "krychevsky-240.webp"
+      },
+      "check": "Графік роботи музею змінюється. Перевірте його перед візитом."
+    },
+    {
+      "id": "theatre",
+      "name": "Театр імені Миколи Гоголя",
+      "category": "Театр",
+      "area": "Середмістя",
+      "slot": "night",
+      "lat": 49.586017,
+      "lon": 34.556583,
+      "osm": "way/101573374",
+      "wikidata": "Q4370830",
+      "visit": "вистава",
+      "copy": "Театральна історія Полтави почалася з Вільного театру 1818 року: його першим директором був Іван Котляревський, а в трупі грав Михайло Щепкін. Нинішню будівлю на вулиці Соборності, 23 звели 1958 року, у залі 450 місць.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%B0%D0%BA%D0%B0%D0%B4%D0%B5%D0%BC%D1%96%D1%87%D0%BD%D0%B8%D0%B9_%D0%BE%D0%B1%D0%BB%D0%B0%D1%81%D0%BD%D0%B8%D0%B9_%D1%83%D0%BA%D1%80%D0%B0%D1%97%D0%BD%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BC%D1%83%D0%B7%D0%B8%D1%87%D0%BD%D0%BE-%D0%B4%D1%80%D0%B0%D0%BC%D0%B0%D1%82%D0%B8%D1%87%D0%BD%D0%B8%D0%B9_%D1%82%D0%B5%D0%B0%D1%82%D1%80_%D1%96%D0%BC%D0%B5%D0%BD%D1%96_%D0%9C%D0%B8%D0%BA%D0%BE%D0%BB%D0%B8_%D0%93%D0%BE%D0%B3%D0%BE%D0%BB%D1%8F"
+      ],
+      "photo": {
+        "file": "Обласний академічний український музично-драматичний театр імені М. В. Гоголя PIC 0886.JPG",
+        "url": "https://commons.wikimedia.org/wiki/File:%D0%9E%D0%B1%D0%BB%D0%B0%D1%81%D0%BD%D0%B8%D0%B9_%D0%B0%D0%BA%D0%B0%D0%B4%D0%B5%D0%BC%D1%96%D1%87%D0%BD%D0%B8%D0%B9_%D1%83%D0%BA%D1%80%D0%B0%D1%97%D0%BD%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BC%D1%83%D0%B7%D0%B8%D1%87%D0%BD%D0%BE-%D0%B4%D1%80%D0%B0%D0%BC%D0%B0%D1%82%D0%B8%D1%87%D0%BD%D0%B8%D0%B9_%D1%82%D0%B5%D0%B0%D1%82%D1%80_%D1%96%D0%BC%D0%B5%D0%BD%D1%96_%D0%9C._%D0%92._%D0%93%D0%BE%D0%B3%D0%BE%D0%BB%D1%8F_PIC_0886.JPG",
+        "author": "Posterrr",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "year": "2008",
+        "alt": "Фасад театру з колонадою на вулиці Соборності",
+        "status": "reviewed",
+        "local": "theatre-1440.webp",
+        "thumbnail": "theatre-240.webp"
+      },
+      "check": "Афішу й квитки дивіться на сайті театру."
+    },
+    {
+      "id": "kotliarevsky",
+      "name": "Пам’ятник Івану Котляревському",
+      "category": "Пам’ятники",
+      "area": "Бульвар Котляревського",
+      "slot": "morning",
+      "lat": 49.585708,
+      "lon": 34.554305,
+      "osm": "node/1260592834",
+      "wikidata": "Q12138326",
+      "visit": "10 хв",
+      "free": true,
+      "copy": "Перший в історії пам’ятник українському письменнику відкрили 1903 року, і він досі стоїть на своєму місці. Бронзове погруддя створив Леонід Позен. На постаменті три горельєфи — сцени з «Енеїди», «Наталки Полтавки» і «Москаля-чарівника».",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%9F%D0%B0%D0%BC'%D1%8F%D1%82%D0%BD%D0%B8%D0%BA_%D0%86%D0%B2%D0%B0%D0%BD%D1%83_%D0%9A%D0%BE%D1%82%D0%BB%D1%8F%D1%80%D0%B5%D0%B2%D1%81%D1%8C%D0%BA%D0%BE%D0%BC%D1%83_(%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D0%B0)"
+      ],
+      "photo": {
+        "file": "Poltava Kotliarevskogo Str. Monument of I.Kotliarevskiy 02 (YDS 6438).jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Poltava_Kotliarevskogo_Str._Monument_of_I.Kotliarevskiy_02_(YDS_6438).jpg",
+        "author": "Nataliya Shestakova",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "year": "2016",
+        "alt": "Бронзове погруддя Котляревського на гранітному постаменті",
+        "status": "reviewed",
+        "local": "kotliarevsky-1440.webp",
+        "thumbnail": "kotliarevsky-240.webp"
+      }
+    },
+    {
+      "id": "glory",
+      "name": "Кругла площа, Корпусний сад і Монумент Слави",
+      "category": "Парки",
+      "area": "Кругла площа",
+      "slot": "morning",
+      "lat": 49.589584,
+      "lon": 34.551161,
+      "osm": "way/643877564",
+      "wikidata": "Q25446998",
+      "visit": "30–40 хв",
+      "free": true,
+      "copy": "Сюди сходяться вісім вулиць, і кожна закінчується видом на чавунну колону з орлом. Монумент спроєктував Тома де Томон, його відкрили 1811 року, а в основу вмурували 18 гармат. Навколо — круглий парк на 6 гектарів із вісьмома радіальними алеями, закладений 1840 року.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%9C%D0%BE%D0%BD%D1%83%D0%BC%D0%B5%D0%BD%D1%82_%D0%A1%D0%BB%D0%B0%D0%B2%D0%B8_(%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D0%B0)",
+        "https://uk.wikipedia.org/wiki/%D0%9A%D0%BE%D1%80%D0%BF%D1%83%D1%81%D0%BD%D0%B8%D0%B9_%D1%81%D0%B0%D0%B4_(%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D0%B0)"
+      ],
+      "photo": {
+        "file": "Glory monument - Kruhla Square - Poltava - 1.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Glory_monument_-_Kruhla_Square_-_Poltava_-_1.jpg",
+        "author": "Максим Бондаревский",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "year": "2015",
+        "alt": "Колона з орлом серед Корпусного саду й радіальних алей, вигляд згори",
+        "status": "reviewed",
+        "local": "glory-1440.webp",
+        "thumbnail": "glory-240.webp"
+      }
+    },
+    {
+      "id": "art",
+      "name": "Художній музей імені Миколи Ярошенка",
+      "category": "Музеї",
+      "area": "Кругла площа",
+      "slot": "day",
+      "lat": 49.589556,
+      "lon": 34.555346,
+      "osm": "way/116337337",
+      "wikidata": "Q4370842",
+      "visit": "1 год",
+      "copy": "Основу зібрання склала колекція художника Миколи Ярошенка, яку за заповітом його дружини передали рідному місту. Музей відкрили 27 квітня 1919 року. Тепер у ньому понад 9 тисяч творів і велика етнографічна колекція.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D1%85%D1%83%D0%B4%D0%BE%D0%B6%D0%BD%D1%96%D0%B9_%D0%BC%D1%83%D0%B7%D0%B5%D0%B9"
+      ],
+      "photo": {
+        "file": "Poltava art Gallery.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Poltava_art_Gallery.jpg",
+        "author": "Batsv",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "year": "2011",
+        "alt": "Будівля художнього музею поблизу Круглої площі",
+        "status": "reviewed",
+        "local": "art-1440.webp",
+        "thumbnail": "art-240.webp"
+      },
+      "check": "Графік роботи музею змінюється. Перевірте його перед візитом."
+    },
+    {
+      "id": "korolenko",
+      "name": "Музей Володимира Короленка",
+      "category": "Музеї",
+      "area": "Вулиця Короленка",
+      "slot": "day",
+      "lat": 49.577311,
+      "lon": 34.557863,
+      "osm": "way/162133047",
+      "wikidata": "Q12141922",
+      "visit": "45 хв",
+      "copy": "Письменник жив у Полтаві з 1900 року, а з 1903-го — у цьому будинку, де й помер 1921 року. Музей створили 1940 року, першою його завідувачкою стала донька Короленка Софія. Могила письменника поруч, у парку «Перемога».",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BB%D1%96%D1%82%D0%B5%D1%80%D0%B0%D1%82%D1%83%D1%80%D0%BD%D0%BE-%D0%BC%D0%B5%D0%BC%D0%BE%D1%80%D1%96%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%B9_%D0%BC%D1%83%D0%B7%D0%B5%D0%B9_%D0%92%D0%BE%D0%BB%D0%BE%D0%B4%D0%B8%D0%BC%D0%B8%D1%80%D0%B0_%D0%9A%D0%BE%D1%80%D0%BE%D0%BB%D0%B5%D0%BD%D0%BA%D0%B0"
+      ],
+      "photo": {
+        "file": "Садиба-музей В.Г.Короленка.JPG",
+        "url": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B0%D0%B4%D0%B8%D0%B1%D0%B0-%D0%BC%D1%83%D0%B7%D0%B5%D0%B9_%D0%92.%D0%93.%D0%9A%D0%BE%D1%80%D0%BE%D0%BB%D0%B5%D0%BD%D0%BA%D0%B0.JPG",
+        "author": "Vlad2003",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "year": "2012",
+        "alt": "Одноповерховий будинок садиби серед дерев",
+        "status": "reviewed",
+        "local": "korolenko-1440.webp",
+        "thumbnail": "korolenko-240.webp"
+      },
+      "check": "Графік роботи музею змінюється. Перевірте його перед візитом."
+    },
+    {
+      "id": "myrny",
+      "name": "Садиба-музей Панаса Мирного",
+      "category": "Музеї",
+      "area": "Вулиця Панаса Мирного",
+      "slot": "day",
+      "lat": 49.569358,
+      "lon": 34.548729,
+      "osm": "way/129018664",
+      "wikidata": "Q12119970",
+      "visit": "45 хв",
+      "copy": "Біленький дерев’яний будиночок за тополями й бузком Панас Мирний купив 1903 року і прожив тут 17 останніх років. Сюди приходили Леся Українка, Олена Пчілка, Михайло Коцюбинський. За кількістю особистих речей господаря це найбагатший літературний музей України.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%9B%D1%96%D1%82%D0%B5%D1%80%D0%B0%D1%82%D1%83%D1%80%D0%BD%D0%BE-%D0%BC%D0%B5%D0%BC%D0%BE%D1%80%D1%96%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%B9_%D0%BC%D1%83%D0%B7%D0%B5%D0%B9_%D0%9F%D0%B0%D0%BD%D0%B0%D1%81%D0%B0_%D0%9C%D0%B8%D1%80%D0%BD%D0%BE%D0%B3%D0%BE"
+      ],
+      "photo": {
+        "file": "Будинок-музей Панаса Мирного 09.JPG",
+        "url": "https://commons.wikimedia.org/wiki/File:%D0%91%D1%83%D0%B4%D0%B8%D0%BD%D0%BE%D0%BA-%D0%BC%D1%83%D0%B7%D0%B5%D0%B9_%D0%9F%D0%B0%D0%BD%D0%B0%D1%81%D0%B0_%D0%9C%D0%B8%D1%80%D0%BD%D0%BE%D0%B3%D0%BE_09.JPG",
+        "author": "Vlad2003",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "year": "2012",
+        "alt": "Білий дерев’яний будинок письменника в саду",
+        "status": "reviewed",
+        "local": "myrny-1440.webp",
+        "thumbnail": "myrny-240.webp"
+      },
+      "check": "Графік роботи музею змінюється. Перевірте його перед візитом."
+    },
+    {
+      "id": "monastery",
+      "name": "Хрестовоздвиженський монастир",
+      "category": "Храми",
+      "area": "Монастирська гора",
+      "slot": "evening",
+      "lat": 49.595233,
+      "lon": 34.577049,
+      "osm": "way/122743523",
+      "wikidata": "Q4240405",
+      "visit": "40 хв",
+      "free": true,
+      "copy": "Монастир заснували 1650 року на високій горі над долиною Ворскли. Собор звели у 1689–1709 роках коштом полтавських полковників і гетьманів Самойловича та Мазепи — це пам’ятка українського бароко. Навесні 1709 року тут була ставка шведського короля Карла XII.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%A5%D1%80%D0%B5%D1%81%D1%82%D0%BE%D0%B2%D0%BE%D0%B7%D0%B4%D0%B2%D0%B8%D0%B6%D0%B5%D0%BD%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%B6%D1%96%D0%BD%D0%BE%D1%87%D0%B8%D0%B9_%D0%BC%D0%BE%D0%BD%D0%B0%D1%81%D1%82%D0%B8%D1%80_(%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D0%B0)"
+      ],
+      "photo": {
+        "file": "Monastery of Feast of the Cross Poltava DJI 003811535151.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Monastery_of_Feast_of_the_Cross_Poltava_DJI_003811535151.jpg",
+        "author": "Максим Бондаревский",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "year": "2016",
+        "alt": "Монастир на зеленій горі над містом, вигляд згори",
+        "status": "reviewed",
+        "local": "monastery-1440.webp",
+        "thumbnail": "monastery-240.webp"
+      },
+      "check": "Діючий монастир: заходьте в скромному одязі."
+    },
+    {
+      "id": "battle",
+      "name": "Заповідник «Поле Полтавської битви»",
+      "category": "Історія",
+      "area": "Північна околиця",
+      "slot": "day",
+      "lat": 49.630375,
+      "lon": 34.553292,
+      "osm": "way/124087844",
+      "wikidata": "Q4369585",
+      "visit": "2–3 год",
+      "copy": "Заповідник площею 720 гектарів створили 1981 року. Тут 23 пам’ятки, давні кургани й городища, музей історії битви 1709 року та відновлений редут. Від Круглої площі — близько 4,5 км по прямій, зручніше доїхати транспортом.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%94%D0%B5%D1%80%D0%B6%D0%B0%D0%B2%D0%BD%D0%B8%D0%B9_%D1%96%D1%81%D1%82%D0%BE%D1%80%D0%B8%D0%BA%D0%BE-%D0%BA%D1%83%D0%BB%D1%8C%D1%82%D1%83%D1%80%D0%BD%D0%B8%D0%B9_%D0%B7%D0%B0%D0%BF%D0%BE%D0%B2%D1%96%D0%B4%D0%BD%D0%B8%D0%BA_%C2%AB%D0%9F%D0%BE%D0%BB%D0%B5_%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%81%D1%8C%D0%BA%D0%BE%D1%97_%D0%B1%D0%B8%D1%82%D0%B2%D0%B8%C2%BB"
+      ],
+      "photo": {
+        "file": "Відновлений редут.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%96%D0%B4%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B9_%D1%80%D0%B5%D0%B4%D1%83%D1%82.jpg",
+        "author": "ДІКЗ «Поле Полтавської битви»",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "year": "2020",
+        "alt": "Відновлений земляний редут на полі битви",
+        "status": "reviewed",
+        "local": "battle-1440.webp",
+        "thumbnail": "battle-240.webp"
+      },
+      "check": "Графік роботи музею змінюється. Перевірте його перед візитом."
+    },
+    {
+      "id": "sampson",
+      "name": "Сампсоніївська церква",
+      "category": "Храми",
+      "area": "Поле Полтавської битви",
+      "slot": "day",
+      "lat": 49.631367,
+      "lon": 34.552043,
+      "osm": "way/124087851",
+      "wikidata": "Q7211773",
+      "visit": "15 хв",
+      "free": true,
+      "copy": "Церкву-пам’ятник на полі битви звели у 1852–1856 роках за проєктом Йосипа Шарлеманя. Вона стоїть поруч із братською могилою воїнів 1709 року. Наприкінці XIX століття храм розширили.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%A1%D0%B0%D0%BC%D0%BF%D1%81%D0%BE%D0%BD%D1%96%D1%97%D0%B2%D1%81%D1%8C%D0%BA%D0%B0_%D1%86%D0%B5%D1%80%D0%BA%D0%B2%D0%B0"
+      ],
+      "photo": {
+        "file": "Saint Sampson's Church (near Poltava).JPG",
+        "url": "https://commons.wikimedia.org/wiki/File:Saint_Sampson's_Church_(near_Poltava).JPG",
+        "author": "Batsv",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "year": "2012",
+        "alt": "Біла церква з центральною банею серед дерев",
+        "status": "reviewed",
+        "local": "sampson-1440.webp",
+        "thumbnail": "sampson-240.webp"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "id": "morning",
+      "name": "Ранок на Івановій горі",
+      "slot": "dawn",
+      "stops": ["altanka", "halushka", "estate", "uspensky", "spaska", "krychevsky"],
+      "legs": [112, 206, 150, 388, 314],
+      "duration": "1–1,5 год",
+      "copy": "Зустріньте сонце біля альтанки, загляньте до галушок і садиби Котляревського, обійдіть собор і спустіться до музею Кричевського, щойно він відчиниться.",
+      "meters": 1170,
+      "walkMinutes": 16
+    },
+    {
+      "id": "empire",
+      "name": "Ампірне коло",
+      "slot": "morning",
+      "stops": ["krychevsky", "theatre", "kotliarevsky", "glory", "art"],
+      "legs": [622, 315, 579, 373],
+      "duration": "2–3 год з музеєм",
+      "copy": "Від українського модерну до класицистичної Круглої площі. Пройдіть радіальною вулицею до колони, обійдіть Корпусний сад і завершіть у художньому музеї.",
+      "meters": 1889,
+      "walkMinutes": 25
+    },
+    {
+      "id": "writers",
+      "name": "Літературна Полтава",
+      "slot": "day",
+      "stops": ["estate", "korolenko", "myrny"],
+      "legs": [1572, 1826],
+      "duration": "3 год з музеями",
+      "copy": "Три письменники, три оселі: хата Котляревського, садиба Короленка й тихий будиночок Панаса Мирного на околиці.",
+      "meters": 3398,
+      "walkMinutes": 45
+    },
+    {
+      "id": "monastery",
+      "name": "Вечір над Ворсклою",
+      "slot": "evening",
+      "stops": ["altanka", "monastery"],
+      "legs": [2166],
+      "duration": "1 год в один бік",
+      "note": "Дорога спускається в долину й піднімається на Монастирську гору.",
+      "copy": "Із Іванової гори видно Монастирську. Спустіться через Поділ і підніміться до монастиря до заходу сонця — він стоїть над містом і долиною Ворскли.",
+      "meters": 2166,
+      "walkMinutes": 29
+    },
+    {
+      "id": "battle",
+      "name": "Поле битви",
+      "slot": "day",
+      "stops": ["battle", "sampson"],
+      "legs": [250],
+      "duration": "півдня з дорогою",
+      "transport": "Від Круглої площі близько 4,5 км по прямій — доїдьте автобусом або таксі.",
+      "copy": "Музей, редут і церква-пам’ятник на місці битви 1709 року. Візьміть воду й зручне взуття: поле велике.",
+      "meters": 250,
+      "walkMinutes": 3
+    }
+  ],
+  "trips": [
+    {
+      "id": "opishnia",
+      "name": "Опішня",
+      "category": "Поїздка на день",
+      "lat": 49.9737,
+      "lon": 34.6136,
+      "wikidata": "Q12132919",
+      "distance": "близько 44 км по прямій від Полтави",
+      "copy": "Головний осередок українського гончарства. Наприкінці XIX століття тут працювало близько тисячі гончарів. Національний музей-заповідник українського гончарства має найбільшу в Україні колекцію народної кераміки. Плитки для будинку Кричевського в Полтаві теж робили тут.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%9E%D0%BF%D1%96%D1%88%D0%BD%D1%8F",
+        "https://uk.wikipedia.org/wiki/%D0%9D%D0%B0%D1%86%D1%96%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%B9_%D0%BC%D1%83%D0%B7%D0%B5%D0%B9-%D0%B7%D0%B0%D0%BF%D0%BE%D0%B2%D1%96%D0%B4%D0%BD%D0%B8%D0%BA_%D1%83%D0%BA%D1%80%D0%B0%D1%97%D0%BD%D1%81%D1%8C%D0%BA%D0%BE%D0%B3%D0%BE_%D0%B3%D0%BE%D0%BD%D1%87%D0%B0%D1%80%D1%81%D1%82%D0%B2%D0%B0_%D0%B2_%D0%9E%D0%BF%D1%96%D1%88%D0%BD%D0%BE%D0%BC%D1%83"
+      ],
+      "photo": {
+        "file": "Ceramic Sculpture with Period Photo - National Museum of Ukrainian Pottery - Opishnya - Ukraine - 03 (28994300697).jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Ceramic_Sculpture_with_Period_Photo_-_National_Museum_of_Ukrainian_Pottery_-_Opishnya_-_Ukraine_-_03_(28994300697).jpg",
+        "author": "Adam Jones",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+        "year": "",
+        "alt": "Мальовані глечики на гілці на тлі архівного фото гончаря в музеї",
+        "status": "reviewed",
+        "local": "opishnia-1440.webp",
+        "thumbnail": "opishnia-240.webp"
+      },
+      "check": "Графік роботи музею змінюється. Перевірте його перед поїздкою."
+    },
+    {
+      "id": "dykanka",
+      "name": "Диканька",
+      "category": "Поїздка на день",
+      "lat": 49.822238,
+      "lon": 34.53408,
+      "wikidata": "Q1268711",
+      "distance": "29 км від Полтави",
+      "copy": "Селище, яке прославив Гоголь у «Вечорах на хуторі біля Диканьки». Біля в’їзду стоїть Тріумфальна арка 1820 року, яку пов’язують з архітектором Луїджі Руска. У Миколаївській церкві — усипальниця родини Кочубеїв.",
+      "sources": [
+        "https://uk.wikipedia.org/wiki/%D0%94%D0%B8%D0%BA%D0%B0%D0%BD%D1%8C%D0%BA%D0%B0",
+        "https://uk.wikipedia.org/wiki/%D0%A2%D1%80%D1%96%D1%83%D0%BC%D1%84%D0%B0%D0%BB%D1%8C%D0%BD%D0%B0_%D0%B0%D1%80%D0%BA%D0%B0_(%D0%94%D0%B8%D0%BA%D0%B0%D0%BD%D1%8C%D0%BA%D0%B0)",
+        "https://uk.wikipedia.org/wiki/%D0%A1%D0%B2%D1%8F%D1%82%D0%BE-%D0%9C%D0%B8%D0%BA%D0%BE%D0%BB%D0%B0%D1%97%D0%B2%D1%81%D1%8C%D0%BA%D0%B0_%D1%86%D0%B5%D1%80%D0%BA%D0%B2%D0%B0_(%D0%94%D0%B8%D0%BA%D0%B0%D0%BD%D1%8C%D0%BA%D0%B0)"
+      ],
+      "photo": {
+        "file": "Triumphal Arch in Dykanka (2019-05-10) 01.jpg",
+        "url": "https://commons.wikimedia.org/wiki/File:Triumphal_Arch_in_Dykanka_(2019-05-10)_01.jpg",
+        "author": "Oleh Kushch",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "year": "2019",
+        "alt": "Тріумфальна арка з колонами біля дороги на Диканьку",
+        "status": "reviewed",
+        "local": "dykanka-1440.webp",
+        "thumbnail": "dykanka-240.webp"
+      }
+    }
+  ]
+}
