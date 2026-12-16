@@ -73,27 +73,27 @@ export function estateGeometry(lite = false, parts = []) {
         board(sx+side*.45,1.705,.174,.086,1.11,.047,oak)
         board(x+.691*shutterSide,1.705+side*.374,.198,.265,.069,.063,dark)
       }
-      if(open) {
-        for(const side of [-1,1])
-          beam(point(x+side*.49,1.77,.195),point(x+side*.49,2.01,.725),.06,.058,oak)
-        beam(point(x-.52,2.01,.725),point(x+.52,2.01,.725),.065,.057,oak)
-        quad(point(x-.47,2.01,.71),point(x+.47,2.01,.71),point(x+.47,1.77,.205),point(x-.47,1.77,.205),glass)
-      }
+    }
+    if(open) {
+      for(const side of [-1,1])
+        beam(point(x+side*.49,1.77,.195),point(x+side*.49,2.01,.725),.06,.058,oak)
+      beam(point(x-.52,2.01,.725),point(x+.52,2.01,.725),.065,.057,oak)
+      quad(point(x-.47,2.01,.71),point(x+.47,2.01,.71),point(x+.47,1.77,.205),point(x-.47,1.77,.205),glass)
     }
   }
   part('Shutters and arched casings')
   const windows = [
-    [-7.65,-4.65,1.62,4.57,7.6],
+    [-8.25,-5.74,.9,6.24],
     [-3.05,-.52,2.22],
     [-7.47,-4.38,-1.36,3.06,6.68],
-    [-3.05,-.5,2.25],
+    [-2.21,.92,3.15],
   ]
   walls.forEach((side,i)=>{
-    windows[i].forEach((x,j) => windowFrame(side,x,i%2 === 0 && j>1 ? -1 : 1,i===1 && j===0))
+    windows[i].forEach((x,j) => windowFrame(side,x,i===2 && j>1 ? -1 : 1,i===3 && j===0))
   })
 
   part('Entry and steps')
-  const door = -1.4
+  const door = -2.52
   box(door,1.53,Z+.045,1.78,2.44,.13,dark)
   box(door,1.55,Z+.132,1.49,2.23,.08,oak)
   for(const side of [-1,1]) {
@@ -112,32 +112,34 @@ export function estateGeometry(lite = false, parts = []) {
   walls.forEach(({board,point},i)=>{
     const length=i%2===0 ? X:Z
     const n = i%2===0 ? 8:4
-    board(0,3.192,.64,2*length+1.405,.19,.20,timber)
-    board(0,3.286,.64,2*length+1.405,.045,.23,oak)
+    const depth = i%2 === 0 ? 1 : .72
+    board(0,3.192,.64*depth,2*length+1.405,.19,.20,timber)
+    board(0,3.286,.64*depth,2*length+1.405,.045,.23,oak)
     for(let j=0;j<=n;j++) {
       const x = (j/n-.5)*(2*length-.19)
-      board(x,3.12,.50,.155,.208,1.047,oak)
+      board(x,3.12,.50*depth,.155,.208,1.047*depth,oak)
       board(x,2.88,.075,.18,.43,.165,timber)
       if(lite) {
-        beam(point(x,2.77,.08),point(x,3.066,.655),.15,.145,timber)
+        beam(point(x,2.77,.08),point(x,3.066,.655*depth),.15,.145,timber)
       } else {
         const arc = [[.08,2.708],[.193,2.72],[.238,2.816],[.32,2.89],[.449,2.944],[.59,2.979],[.811,2.972],[.836,3.06]]
         for(let k=1;k<arc.length;k++) {
           const [z0,y0]=arc[k-1], [z1,y1]=arc[k]
-          beam(point(x,y0,z0),point(x,y1,z1),.134,.125,timber)
+          beam(point(x,y0,z0*depth),point(x,y1,z1*depth),.134,.125,timber)
         }
       }
     }
   })
 
   part('Three courses of roof boards')
-  const ridge = 4.96
-  const eave = 5.94, base = 3.4, slope=.837
-  box(0,3.373,0,2*(ridge+eave),.138,2*eave,dark)
+  const ridge = 5.08, end = 10.12
+  const eave = 5.93, base = 3.4, slope=.943
+  box(0,3.373,0,2*end,.138,2*eave,dark)
   function ring(radius,y){
+    const x = mix(ridge,end,radius/eave)
     return [
-      [-ridge-radius,y,radius],[ridge+radius,y,radius],
-      [ridge+radius,y,-radius],[-ridge-radius,y,-radius],
+      [-x,y,radius],[x,y,radius],
+      [x,y,-radius],[-x,y,-radius],
     ]
   }
   for(let layer=0;layer<3;layer++){
@@ -158,10 +160,10 @@ export function estateGeometry(lite = false, parts = []) {
   box(0,ridgeY,.004,2*ridge+.32,.172,.26,timber)
   // Two triangular dormer vents on the face above the front door.
   part('Roof vents')
-  for(const x of [-3.87,2.71]){
-    const lo = 5.18
-    const left=[x-.705,lo,3.982], right=[x+.705,lo,3.982]
-    const tip=[x,lo+.82,3.982], end=[x,lo+1,2.61]
+  for(const x of [-5.26,1.59]){
+    const lo = 5.04
+    const left=[x-.705,lo,4.16], right=[x+.705,lo,4.16]
+    const tip=[x,lo+1.22,4.16], end=[x,lo+1.42,2.61]
     triangle(left,right,tip,dark)
     triangle(tip,right,end,roof)
     triangle(left,tip,end,roof)
@@ -169,21 +171,21 @@ export function estateGeometry(lite = false, parts = []) {
     beam(right,tip,.111,.123,oak)
     beam(tip,end,.112,.103,oak)
     beam(left,right,.122,.119,timber)
-    for(let j=0;j<4;j++)box(x,lo+.125+j*.14,4.01,1.02-j*.214,.046,.044,oak)
+    for(let j=0;j<5;j++)box(x,lo+.125+j*.19,4.19,1.087-j*.208,.046,.044,oak)
   }
   part('White brick chimneys')
-  for(const x of [-2.72,3.92]){
-    box(x,7.83,-1.02,.68,2.67,.67,brick)
-    box(x,8.89,-1.02,.744,.14,.74,brick)
-    box(x,9.14,-1.02,.815,.168,.81,lime)
-    box(x,9.224,-1.02,.458,.022,.433,dark)
+  for(const x of [-3.04,2.76]){
+    box(x,8.54,-1.02,.68,2.67,.67,brick)
+    box(x,9.60,-1.02,.744,.14,.74,brick)
+    box(x,9.85,-1.02,.815,.168,.81,lime)
+    box(x,9.934,-1.02,.458,.022,.433,dark)
   }
 
   part('Flower beds')
   // Break the edging at the front steps. The paths remain free on all sides.
   const gardens=[
-    [wall([-5.96,0,5.991],0),6.55],
-    [wall([4.655,0,5.991],0),9.75],
+    [wall([(door-1.28-X)/2,0,5.991],0),X+door-1.28],
+    [wall([(door+1.28+X)/2,0,5.991],0),X-door-1.28],
     [wall([-10.28,0,0],-Math.PI/2),10.54],
     [wall([10.28,0,0],Math.PI/2),10.54],
     [wall([0,0,-5.91],Math.PI),17.87],
@@ -250,7 +252,7 @@ const surface = `
     polish=.085;
   } else if(material==3.) {
     float run = abs(N.x)>abs(N.z) ? p.z : p.x;
-    float row = floor((p.y-3.32)/1.68);
+    float row = floor((p.y-3.32)/1.91);
     float across = run*4.84+row*.305;
     float wobble = .029*sin(across*4.+p.y*3.)+.011*sin(p.y*11.);
     float id=floor(across+wobble);
@@ -261,10 +263,10 @@ const surface = `
     float split=abs(fract(across+.5+wobble)-.5);
     float gap=1.-smoothstep(.004,width*.83+.031,split);
     float grainMask=1.-smoothstep(.08,.28,width);
-    float cut = 1.-smoothstep(.012,.13,mod(p.y-3.305,1.68));
+    float cut = 1.-smoothstep(.012,.13,mod(p.y-3.305,1.91));
     surface *= 1.+patina*.245+grainMask*(thin*.158+flecks*.049)-.40*gap-.135*cut;
     surface=mix(surface,surface.bgr,.075+.08*patina);
-    occlusion*=1.-.31*(1.-smoothstep(.0,.22,abs(mod(p.y-3.28,1.68))));
+    occlusion*=1.-.31*(1.-smoothstep(.0,.22,abs(mod(p.y-3.28,1.91))));
     polish=.083;
   } else if(material==4.) {
     vec3 mirror=reflect(-view,N);
@@ -300,16 +302,33 @@ const surface = `
 
 export const estateModel = { geometry: estateGeometry, stride, shadowSpan: 16.5, surface }
 
+// Match the 1440 × 926 facade shot at its centre crop before pulling back.
+const photoEye = [14.602, 1.498, 8.865]
+const startYaw = 0.84576
+const startTilt = 0.04635
+const startDistance = 16
+const direction = viewCamera(startYaw, startTilt, 0, photoEye, 1440, 926).front
+const startTarget = photoEye.map((x, i) => x - startDistance * direction[i])
+export const estateYaw = 0.57
+
 export function estatePose(t, drag, focus, w, h, reduced) {
-  const orbit = reduced ? 1 : smooth(.18,.84,t)
-  const active = smooth(.58,.85,t)
-  const yaw = mix(-1.29,-.57,orbit) + drag.yaw*active
-  const tilt = mix(.125,.287,orbit) + drag.tilt*active
-  const center = [0,3.65,0]
-  const point = center.map((x,i)=>mix(x,focus.point[i],focus.t))
-  const radius = mix(29,37.6,orbit)*mix(1,drag.zoom,active)
-  const offset = [w>740 ? -Math.min(230,w*.27)*focus.t : 0, h*(.024-(w>740?0:.24)*focus.t)]
-  return viewCamera(mix(yaw,focus.angle,focus.t),
-    mix(clamp(tilt,.055,1.43),focus.tilt ?? .14,focus.t),
-    mix(radius,focus.radius ?? 9,focus.t),point,w,h,offset,Math.min(w*1.085,h*1.35))
+  const orbit = reduced ? 1 : smooth(0.47, 0.84, t)
+  const active = reduced ? 1 : smooth(0.7, 0.84, t)
+  const yaw = mix(startYaw, estateYaw, orbit) + drag.yaw * active
+  const tilt = mix(startTilt, 0.266, orbit) + drag.tilt * active
+  const center = [0, 3.95, 0]
+  const point = center.map((x, i) => mix(mix(startTarget[i], x, orbit), focus.point[i], focus.t))
+  const radius = mix(startDistance, 37.6, orbit) * mix(1, drag.zoom, active)
+  const cover = Math.max(w / 1440, h / 926)
+  const offset = [
+    80.424 * cover * (1 - orbit) - (w > 740 ? 230 * focus.t : 0),
+    159.644 * cover * (1 - orbit) - h * (w > 740 ? 0 : 0.24) * focus.t,
+  ]
+  const lens = mix(816.658 * cover, Math.min(w * 1.085, h * 1.35), orbit)
+  return viewCamera(
+    mix(yaw, focus.angle, focus.t),
+    mix(clamp(tilt, 0.04, 1.43), focus.tilt ?? 0.14, focus.t),
+    mix(radius, focus.radius ?? 9, focus.t),
+    point, w, h, offset, lens,
+  )
 }

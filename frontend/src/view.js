@@ -15,6 +15,9 @@ import {
 } from './engine.js'
 import { createMap } from './map.js'
 import { matchingPlaces } from './walk.js'
+import { estateModel, estatePose, estateYaw } from './estate.js'
+import { journeyFrame, stops, end } from './journey.js'
+
 function mount(root, city, media) {
   const photoUrl = (key) => media[city.photos[key].file]
   const $ = (s) => root.querySelector(s),
@@ -46,14 +49,17 @@ function mount(root, city, media) {
   const trip = $('#trip'),
     panel = $('#panel'),
     photo = $('#photo'),
+    facade = $('#facade'),
     sky = $('#sky'),
-    map = $('#map')
-  const render = renderer($('#model')),
-    canvas = $('#model')
+    map = $('#map'),
+    stage = $('#stage')
+  const render = renderer($('#model'), schedule)
   const motion = matchMedia('(prefers-reduced-motion:reduce)')
   $('#walk img').src = media[city.locations[1].thumbnail]
-  const stops = [0, 0.29, 0.51, 0.69, 1],
-    drag = { yaw: 0, tilt: 0, zoom: 1 }
+  const cameras = city.locations.map(() => ({ yaw: 0, tilt: 0, zoom: 1 }))
+  let place, drag, spots, interactive = false
+  let facadeReady = false
+  $('.total').textContent = String(stops.length).padStart(2, '0')
   let w,
     h,
     raf,
@@ -77,82 +83,117 @@ function mount(root, city, media) {
   }
   let mapVisible = false
   let filter = { search: '', category: '' }
-  const spots = city.details.map((item, i) => {
-    const el = document.createElement('button')
-    el.className = 'spot'
-    el.textContent = '0' + (i + 1)
-    el.title = item.title
-    el.setAttribute('aria-label', item.title)
-    el.onclick = () => detail(i)
-    $('#spots').append(el)
-    return el
-  })
+  const pointOf = (detail) => detail.point ?? column(detail.column, detail.y)
+  function selectScene(id) {
+    if (place === city.locations[id]) return
+    place = city.locations[id]
+    drag = cameras[id]
+    focusId?.()
+    focus = { t: 0, point: [0, 0, 0], angle: 0 }
+    $('#frame').classList.toggle('estate', id === 1)
+    $('#caption small').textContent = place.caption
+    $('#caption h2').textContent = place.title
+    stage.setAttribute('aria-label', place.title + ', інтерактивний 3D-ескіз')
+    $('#story').dataset.panel = place.id === 'altanka' ? 'history' : place.id
+    spots = place.details.map((item, i) => {
+      const el = document.createElement('button')
+      el.className = 'spot'
+      el.textContent = String(i + 1).padStart(2, '0')
+      el.title = item.title
+      el.setAttribute('aria-label', item.title)
+      el.onclick = () => detail(i)
+      return el
+    })
+    $('#spots').replaceChildren(...spots)
+    heart()
+  }
+
+  function loadEstate() {
+    if (facade.hasAttribute('src')) return
+    facade.onload = () => {
+      facadeReady = true
+      schedule()
+    }
+    facade.alt = city.photos.house.alt
+    facade.src = photoUrl('house')
+    $('#garden').src = media['yard-960.webp'] ?? photoUrl('yard')
+  }
+
   function visible(el, opacity) {
     el.style.visibility = opacity > 0.005 ? 'visible' : 'hidden'
     el.style.opacity = opacity
     el.inert = opacity < 0.25
   }
+
   function update() {
     raf = 0
     if (!w || !h) return
-    p = clamp(trip.scrollTop / max(1, trip.scrollHeight - trip.clientHeight))
-    const t = motion.matches ? stops[nearest(p)] : p
-    const fade = motion.matches ? Number(t > 0) : smooth(0.2, 0.35, t),
-      end = smooth(0.875, 0.999, t),
-      active = t >= 0.6 && t < 0.81
-    const view = pose(t, drag, focus, w, h, motion.matches)
-    if (end < 1 && (!ready || fade > 0)) render(view, lights[time])
-    const crop = photoFrame(motion.matches ? 0 : t, w, h)
-    photo.style.transform =
-      'translate3d(' +
-      (crop.x - 316 * crop.scale) +
-      'px,' +
-      (crop.y - 304 * crop.scale) +
-      'px,0) scale(' +
-      crop.scale +
-      ')'
-    const shift = motion.matches ? 0 : Math.sin(drag.yaw + smooth(0.35, 0.61, t)) * 3
-    $('#horizon').style.transform = 'translate3d(' + shift + '%,0,0) scale(1.075)'
-    photo.style.opacity = ready ? 1 - fade : 0
+    p = clamp(trip.scrollTop / max(1, trip.scrollHeight - trip.clientHeight)) * end
+    const frame = journeyFrame(p, motion.matches)
+    const { estate, progress: t, map: mapOpacity, active, fade } = frame
+    index = frame.index
+    interactive = active
+    if (p > 0.75) loadEstate()
+    selectScene(estate ? 1 : 0)
+    const view = (estate ? estatePose : pose)(t, drag, focus, w, h, motion.matches)
+    const hasPhoto = estate ? facadeReady : ready
+    if (mapOpacity < 1 && (!hasPhoto || fade > 0)) {
+      render.draw(view, lights[time], estate ? estateModel : undefined)
+    }
+    if (!estate) {
+      const crop = photoFrame(motion.matches ? 0 : t, w, h)
+      photo.style.transform =
+        'translate3d(' + (crop.x - 316 * crop.scale) + 'px,' +
+        (crop.y - 304 * crop.scale) + 'px,0) scale(' + crop.scale + ')'
+      const shift = motion.matches ? 0 : Math.sin(drag.yaw + smooth(0.35, 0.61, t)) * 3
+      $('#horizon').style.transform = 'translate3d(' + shift + '%,0,0) scale(1.075)'
+    }
+    visible(photo, !estate && ready ? 1 - fade : 0)
+    visible(facade, estate && facadeReady ? 1 - fade : 0)
     $('#shade').style.opacity = 1 - 0.12 * fade
-    $('#frame').classList.toggle('explore', fade > 0.8)
-    visible($('#hero'), 1 - smooth(0.02, 0.17, t))
-    visible($('#caption'), smooth(0.34, 0.46, t) * (1 - smooth(0.8, 0.89, t)))
+    $('#frame').classList.toggle('explore', estate || fade > 0.8)
+    visible($('#hero'), estate ? 0 : 1 - smooth(0.02, 0.17, t))
+    visible($('#caption'), frame.caption)
+    $('#story').hidden = estate && !active
+    $('#exploreEstate').hidden = !estate || active
+    $('#compareEstate').hidden = !estate || !active
     visible($('#tools'), active ? 1 : 0)
     visible($('#spots'), active && !panel.open ? 1 : 0)
-    canvas.style.pointerEvents = active ? 'auto' : 'none'
-    if (active)
+    stage.style.pointerEvents = active ? 'auto' : 'none'
+    stage.setAttribute('aria-hidden', String(mapOpacity > 0.5 || (hasPhoto && fade < 0.5)))
+    if (active && !panel.open)
       spots.forEach((el, i) => {
-        const d = city.details[i],
-          [x, y, z] = view.project(column(d.column, d.y))
+        const [x, y, z] = view.project(pointOf(place.details[i]))
         el.style.left = x + 'px'
         el.style.top = y + 'px'
         el.hidden = z < 0.3 || y < 60 || y > h - 68 || x < 18 || x > w - 18
       })
-    visible(map, end)
-    map.style.pointerEvents = end > 0.9 ? 'auto' : 'none'
-    map.style.transform = 'scale(' + (motion.matches ? 1 : 1.34 - 0.34 * end) + ')'
-    if (end > 0 && !mapController) {
+
+    visible(map, mapOpacity)
+    map.style.pointerEvents = mapOpacity > 0.9 ? 'auto' : 'none'
+    map.style.transform = 'scale(' + (motion.matches ? 1 : 1.34 - 0.34 * mapOpacity) + ')'
+    if (mapOpacity > 0 && !mapController) {
       mapController = createMap(map, city, (i) => openPlace(city.locations[i]))
     }
-    if (mapVisible !== end > 0.9) {
-      mapVisible = end > 0.9
+    if (mapVisible !== (mapOpacity > 0.9)) {
+      mapVisible = mapOpacity > 0.9
       map.classList.toggle('revealed', mapVisible)
       heart()
     }
-    index = nearest(p)
-    $('.progress b').textContent = '0' + (index + 1)
-    $('.rail div').style.width = 20 + 80 * p + '%'
+    $('.progress b').textContent = String(index + 1).padStart(2, '0')
+    $('.rail div').style.width = (100 * (1 + (stops.length - 1) * p / end)) / stops.length + '%'
     $('#prev').disabled = p < 0.001
-    $('#forward').disabled = p > 0.999
-    $('#next').classList.toggle('back', index === 4)
-    $('#next span').textContent = index === 4 ? 'До історії' : active ? 'До карти' : 'Гортайте вниз'
-    $('#next').setAttribute('aria-label', $('#next span').textContent)
-    $('#format span').textContent =
-      end > 0.65 ? 'Джерела' : ready && fade < 0.5 ? '© ' + city.photos.hero.author : '3D-ескіз'
-  }
-  function nearest(x) {
-    return stops.reduce((best, v, i) => (abs(x - v) < abs(x - stops[best]) ? i : best), 0)
+    $('#forward').disabled = p > end - 0.001
+    const back = index === 4 || index === stops.length - 1
+    $('#next').classList.toggle('back', back)
+    const label = index === 4 ? 'До альтанки'
+      : active || back ? 'До карти'
+      : estate ? 'Оглянути в 3D' : 'Гортайте вниз'
+    $('#next span').textContent = label
+    $('#next').setAttribute('aria-label', label)
+    $('#format span').textContent = mapOpacity > 0.65 ? 'Джерела'
+      : hasPhoto && fade < 0.5 ? '© ' + city.photos[estate ? 'house' : 'hero'].author
+      : '3D-ескіз'
   }
   function schedule() {
     if (!raf) raf = requestAnimationFrame(update)
@@ -167,8 +208,8 @@ function mount(root, city, media) {
     h = trip.clientHeight
     if (!w || !h) return
     const d = min(devicePixelRatio || 1, 1.7, Math.sqrt(2600000 / (w * h)))
-    canvas.width = Math.round(w * d)
-    canvas.height = Math.round(h * d)
+    render.canvas.width = Math.round(w * d)
+    render.canvas.height = Math.round(h * d)
     mapController?.reset()
     paint()
   }
@@ -191,17 +232,18 @@ function mount(root, city, media) {
   }
   function go(to) {
     if (panel.open) panel.close()
+    if (to > 1) loadEstate()
     moveId?.()
     const start = trip.scrollTop
     moveId = animate(
       abs(to - p) > 0.45 ? 1450 : 800,
-      (a) => (trip.scrollTop = mix(start, to * (trip.scrollHeight - trip.clientHeight), a)),
+      (a) => (trip.scrollTop = mix(start, (to / end) * (trip.scrollHeight - trip.clientHeight), a)),
     )
   }
   trip.onwheel = trip.ontouchstart = () => moveId?.()
-  $('#prev').onclick = () => go(p > 0.999 ? 0.69 : stops[max(0, index - 1)])
-  $('#forward').onclick = () => go(stops[min(4, index + 1)])
-  $('#next').onclick = () => go(index === 4 ? 0.69 : stops[index + 1])
+  $('#prev').onclick = () => go(stops[max(0, index - 1)])
+  $('#forward').onclick = () => go(stops[min(stops.length - 1, index + 1)])
+  $('#next').onclick = () => go(index === 4 ? 0.69 : index === stops.length - 1 ? 1 : stops[index + 1])
   function toast(s) {
     clearTimeout(toastId)
     $('#toast').textContent = s
@@ -232,30 +274,30 @@ function mount(root, city, media) {
     }
   }
   let start
-  canvas.onpointerdown = (e) => {
+  stage.onpointerdown = (e) => {
     moveId?.()
-    canvas.setPointerCapture(e.pointerId)
+    stage.setPointerCapture(e.pointerId)
     start = [e.clientX, e.clientY, drag.yaw, drag.tilt]
   }
-  canvas.onpointermove = (e) => {
+  stage.onpointermove = (e) => {
     if (!start) return
     drag.yaw = start[2] - ((e.clientX - start[0]) * 5) / w
     if (e.pointerType !== 'touch')
       drag.tilt = clamp(start[3] + ((e.clientY - start[1]) * 3) / h, -0.22, 1.22)
     schedule()
   }
-  canvas.onlostpointercapture = () => (start = null)
+  stage.onlostpointercapture = () => (start = null)
   trip.onkeydown = (e) => {
     if (panel.open || e.target.tagName === 'INPUT') return
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
       const dir = e.key === 'ArrowLeft' ? -1 : 1
-      if (index === 3 && !e.shiftKey) {
+      if (interactive && !e.shiftKey) {
         drag.yaw += dir * 0.23
         schedule()
-      } else go(stops[clamp(index + dir, 0, 4)])
+      } else go(stops[clamp(index + dir, 0, stops.length - 1)])
     }
-    if (index === 3 && ['+', '-'].includes(e.key)) zoom(e.key === '+' ? 0.85 : 1 / 0.85)
+    if (interactive && ['+', '-'].includes(e.key)) zoom(e.key === '+' ? 0.85 : 1 / 0.85)
   }
   function panelContent(tag, title, body, wide = false) {
     panel.classList.toggle('wide', wide)
@@ -377,18 +419,20 @@ function mount(root, city, media) {
     refresh()
   }
   function detail(i) {
-    const d = city.details[i]
+    const d = place.details[i]
     focusId?.()
     const initial = focus,
-      aim = column(d.column, d.y)
-    const az = -angle(d.column) * 0.85
-    const start = initial.t ? initial.angle : drag.yaw + 0.28
+      aim = pointOf(d)
+    const az = d.angle ?? -angle(d.column) * 0.85
+    const start = initial.t ? initial.angle : drag.yaw + (place.id === 'estate' ? estateYaw : 0.28)
     const dest = az + 2 * PI * Math.round((start - az) / (2 * PI))
     focusId = animate(720, (a) => {
       focus = {
         t: mix(initial.t, 1, a),
         point: initial.t ? initial.point.map((x, j) => mix(x, aim[j], a)) : aim,
         angle: mix(start, dest, a),
+        radius: mix(initial.radius ?? d.radius ?? 9, d.radius ?? 9, a),
+        tilt: mix(initial.tilt ?? d.tilt ?? 0.14, d.tilt ?? 0.14, a),
       }
       schedule()
     })
@@ -399,8 +443,8 @@ function mount(root, city, media) {
         '<p>' +
         d.copy +
         '</p>' +
-        facts +
-        action('data-detail="' + ((i + 1) % city.details.length) + '"', 'Наступна деталь') +
+        (place.id === 'estate' ? estateFacts : facts) +
+        action('data-detail="' + ((i + 1) % place.details.length) + '"', 'Наступна деталь') +
         goto(1, 'Показати на карті'),
     )
   }
@@ -411,9 +455,10 @@ function mount(root, city, media) {
         'Полтава',
         goto(0, 'Початок') +
           more('history', 'Історія альтанки') +
-          goto(0.69, 'Оглянути в 3D') +
+          goto(0.69, 'Оглянути альтанку в 3D') +
           goto(1, 'Карта Іванової гори') +
           more('estate', 'Музей-садиба Котляревського') +
+          goto(end, 'Оглянути садибу в 3D') +
           more('city', 'Про подорож') +
           city.locations
             .filter((place) => saved.has(place.id))
@@ -443,7 +488,8 @@ function mount(root, city, media) {
         'Від альтанки до садиби',
         figure('gate') +
           '<p>Пройдіть поглядом за лінією від оглядового майданчика через Соборний майдан. За поворотом біля скверу видно дерев’яну браму садиби.</p>' +
-          action('data-panel="estate" class="primary"', 'Увійти до садиби') +
+          action('data-to="' + end + '" class="primary"', 'Оглянути садибу в 3D') +
+          more('estate', 'Історія садиби') +
           '<p class="resultCount">Відстань уздовж доріжок від краю майданчика до брами, без ділянки у дворі. Це схема віртуальної подорожі. Доступність проходу на місці не перевірено.</p>' +
           link('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors') +
           goto(1, 'До карти'),
@@ -498,8 +544,9 @@ function mount(root, city, media) {
         'УКРАЇНА',
         'Іванова гора',
         figure('hill') +
-          '<p>Полтава — перше місто CityLive. Перетягуйте альтанку вбік або обертайте стрілками. Натискайте на номери, щоб роздивитися деталі.</p><p>3D-ескіз з орієнтовними пропорціями. На тлі — світлина Подолу. Ракурс і світло змодельовано.</p>' +
+          '<p>Від Білої альтанки пройдіть до садиби Івана Котляревського. Обертайте моделі пальцем, мишею чи стрілками. Натискайте на номери, щоб побачити деталі зблизька.</p><p>Обидва 3D-ескізи мають орієнтовні пропорції. На тлі — світлини Подолу та подвір’я музею. Освітлення змодельовано.</p>' +
           goto(0.69, 'Оглянути альтанку') +
+          goto(end, 'Оглянути садибу в 3D') +
           more('credits', 'Автори та джерела'),
       )
     } else {
@@ -508,6 +555,7 @@ function mount(root, city, media) {
         'ІВАНОВА ГОРА',
         item.name,
         figure(item.photo) +
+          (key === 'estate' ? action('data-to="' + end + '" class="primary"', 'Оглянути садибу в 3D') : '') +
           '<p>' +
           item.copy +
           '</p>' +
@@ -546,14 +594,14 @@ function mount(root, city, media) {
     if (btn.dataset.detail !== undefined) detail(+btn.dataset.detail)
   }
   function heart() {
-    const liked = saved.has(city.locations[0].id)
+    const liked = saved.has(place.id)
     if (mapVisible) $('#like').removeAttribute('aria-pressed')
     else $('#like').setAttribute('aria-pressed', String(liked))
     $('#like').title = mapVisible ? 'Обрані місця' : liked ? 'Вилучити з обраного' : 'Додати до обраного'
     $('#like').setAttribute('aria-label', $('#like').title)
   }
-  heart()
-  $('#like').onclick = () => (mapVisible ? showPlaces(true) : toggleSave(city.locations[0]))
+  selectScene(0)
+  $('#like').onclick = () => (mapVisible ? showPlaces(true) : toggleSave(place))
   function toggleSave(place) {
     if (saved.has(place.id)) saved.delete(place.id)
     else saved.add(place.id)
@@ -620,6 +668,7 @@ function mount(root, city, media) {
     focusId?.()
     cancelAnimationFrame(raf)
     mapController?.dispose()
+    render.dispose()
     clearTimeout(toastId)
     clearInterval(timer)
     controller.abort()

@@ -66,7 +66,7 @@ function verify(city) {
         view.eye.every((v, k) => Number.isFinite(v) && v === views[i].eye[k]),
         'reverse',
       )
-      for (const point of city.details) {
+      for (const point of city.locations[0].details) {
         const [x, y, z] = view.project(column(point.column, point.y))
         check(z > 0.2 && isFinite(x + y), 'projection')
         if (i === 69) check(x > 18 && x < w - 18 && y > 60 && y < h - 68, 'hotspot out of frame')

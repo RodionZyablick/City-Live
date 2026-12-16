@@ -302,7 +302,33 @@ const lights = [
     shade: [0.19, 0.26, 0.38],
   },
 ]
-function renderGL(canvas, gl, model) {
+// Both landmarks use the same drawing surface and shadow map. Only the model
+// currently on screen needs a depth pass, even when switching back and forth.
+function createShadowMap(gl, compact) {
+  const resolution = compact ? 1024 : 2048
+  const depthMap = gl.createTexture()
+  gl.activeTexture(gl.TEXTURE1)
+  gl.bindTexture(gl.TEXTURE_2D, depthMap)
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, resolution, resolution)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  const framebuffer = gl.createFramebuffer()
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthMap, 0)
+  gl.drawBuffers([gl.NONE])
+  gl.readBuffer(gl.NONE)
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+    throw Error('Invalid shadow buffer')
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  return { framebuffer, resolution, depthMap }
+}
+
+function renderGL(canvas, gl, model, shadow, compact) {
+  const { framebuffer, resolution, depthMap } = shadow
   const pr = gl.createProgram()
   function compile(type, source) {
     const shader = gl.createShader(type)
@@ -442,32 +468,18 @@ function renderGL(canvas, gl, model) {
   gl.linkProgram(pr)
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr))
   gl.useProgram(pr)
+  let letteringTexture
   if (!model) {
     const lettering = document.createElement('canvas')
     drawInscription(lettering)
     gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+    letteringTexture = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, letteringTexture)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lettering)
     gl.generateMipmap(gl.TEXTURE_2D)
   }
-  const compact = canvas.clientWidth < 640
-  const resolution = compact ? 1024 : 2048
-  const depthMap = gl.createTexture()
-  gl.activeTexture(gl.TEXTURE1)
-  gl.bindTexture(gl.TEXTURE_2D, depthMap)
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, resolution, resolution)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-  const framebuffer = gl.createFramebuffer()
-  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthMap, 0)
-  gl.drawBuffers([gl.NONE])
-  gl.readBuffer(gl.NONE)
-  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
-    throw Error('Invalid shadow buffer')
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+  const vao = gl.createVertexArray()
+  gl.bindVertexArray(vao)
   const stride = model?.stride ?? 10
   const vertices = (model?.geometry ?? colonnade)(compact)
   const buffer = gl.createBuffer()
@@ -485,10 +497,13 @@ function renderGL(canvas, gl, model) {
   }
   gl.enable(gl.DEPTH_TEST)
   gl.uniform1i(loc('sunlight'), 1)
-  const draw = () => gl.drawArrays(gl.TRIANGLES, 0, vertices.length / stride)
-  let currentLight
-  return (v, l) => {
-    if (currentLight !== l) {
+  const count = vertices.length / stride
+  const draw = () => gl.drawArrays(gl.TRIANGLES, 0, count)
+  function paint(v, l) {
+    gl.useProgram(pr)
+    gl.bindVertexArray(vao)
+    if (shadow.light !== l || shadow.program !== pr) {
+      gl.activeTexture(gl.TEXTURE1)
       const sun = unit(l.sun)
       const right = unit(cross([0, 1, 0], sun))
       gl.uniform3fv(loc('sun'), sun)
@@ -506,7 +521,8 @@ function renderGL(canvas, gl, model) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.bindTexture(gl.TEXTURE_2D, depthMap)
       gl.uniform1i(loc('depthPass'), 0)
-      currentLight = l
+      shadow.light = l
+      shadow.program = pr
     }
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
@@ -515,6 +531,13 @@ function renderGL(canvas, gl, model) {
     gl.uniform3fv(loc('scale'), [(2 * v.f) / v.w, (2 * v.f) / v.h, 1])
     draw()
   }
+  paint.dispose = () => {
+    gl.deleteVertexArray(vao)
+    gl.deleteBuffer(buffer)
+    if (letteringTexture) gl.deleteTexture(letteringTexture)
+    gl.deleteProgram(pr)
+  }
+  return paint
 }
 // Software projection for embedded viewers without WebGL.
 function renderCPU(canvas, model) {
@@ -553,16 +576,60 @@ function renderCPU(canvas, model) {
     }
   }
 }
-function renderer(canvas, model) {
-  try {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: true })
-    if (gl) return renderGL(canvas, gl, model)
-  } catch (error) {
-    console.warn(error)
+function renderer(canvas, onRestore) {
+  const models = new Map()
+  const compact = canvas.clientWidth < 640
+  let gl = canvas.getContext('webgl2', { antialias: true, alpha: true })
+  let shadow
+  function release() {
+    for (const paint of models.values()) paint.dispose?.()
+    models.clear()
+    if (shadow) {
+      gl.deleteFramebuffer(shadow.framebuffer)
+      gl.deleteTexture(shadow.depthMap)
+      shadow = null
+    }
   }
-  const next = canvas.cloneNode()
-  canvas.replaceWith(next)
-  return renderCPU(next, model)
+  function lost(event) {
+    event.preventDefault()
+    models.clear()
+    shadow = null
+  }
+  function dispose() {
+    canvas.removeEventListener('webglcontextlost', lost)
+    canvas.removeEventListener('webglcontextrestored', onRestore)
+    release()
+  }
+  function prepare(model) {
+    if (gl) {
+      try {
+        shadow ??= createShadowMap(gl, compact)
+        return renderGL(canvas, gl, model, shadow, compact)
+      } catch (error) {
+        console.warn(error)
+        // Once a canvas has a GL context it cannot also acquire a 2D one.
+        dispose()
+        const next = canvas.cloneNode()
+        canvas.replaceWith(next)
+        canvas = next
+        gl = null
+      }
+    }
+    return renderCPU(canvas, model)
+  }
+  canvas.addEventListener('webglcontextlost', lost)
+  canvas.addEventListener('webglcontextrestored', onRestore)
+  return {
+    get canvas() {
+      return canvas
+    },
+    draw(view, light, model) {
+      if (gl?.isContextLost()) return
+      if (!models.has(model)) models.set(model, prepare(model))
+      models.get(model)(view, light)
+    },
+    dispose,
+  }
 }
 
 // Use the same crop for the photograph and the projected model throughout the dissolve.

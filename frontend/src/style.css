@@ -25,7 +25,7 @@ body {
   outline: none;
 }
 .track {
-  height: 500%;
+  height: 700%;
 }
 #frame {
   position: sticky;
@@ -37,8 +37,10 @@ body {
   background: #306673;
 }
 canvas,
+#stage,
 #sky,
 #photo,
+#facade,
 #shade,
 #map,
 #tiles,
@@ -58,17 +60,42 @@ canvas,
   filter: saturate(0.95) sepia(0.1);
   will-change: transform, opacity;
 }
+#facade {
+  opacity: 0;
+  object-fit: cover;
+}
 #sky {
   overflow: hidden;
   background: linear-gradient(#507291, #efb480 44%, #274332);
 }
-#horizon {
+#horizon,
+#garden {
   width: 100%;
   height: 100%;
   object-fit: cover;
   filter: blur(2px);
   transition: filter 0.5s;
   opacity: 0.92;
+}
+#garden {
+  display: none;
+  transform: scale(1.13);
+  filter: blur(12px) brightness(0.83);
+}
+.estate #horizon {
+  display: none;
+}
+.estate #garden {
+  display: block;
+}
+#sky[data-time='0'] #garden {
+  filter: blur(12px) sepia(0.25) brightness(0.9);
+}
+#sky[data-time='1'] #garden {
+  filter: blur(12px) saturate(1.1);
+}
+#sky[data-time='3'] #garden {
+  filter: blur(12px) brightness(0.36) saturate(0.65);
 }
 .sunlight {
   position: absolute;
@@ -392,11 +419,19 @@ h2 {
   margin: 6px 0;
 }
 #caption small {
+  text-transform: uppercase;
   letter-spacing: 0.18em;
   font-size: 10px;
 }
 #caption button {
   font-size: 14px;
+}
+.estate #caption h2 {
+  max-width: 8.5em;
+  line-height: 1.07;
+}
+#compareEstate {
+  margin-left: 18px;
 }
 #tools,
 #caption,
@@ -427,9 +462,13 @@ h2 {
   gap: 2px;
   font-size: 10px;
 }
+#stage,
 #model {
   touch-action: pan-y;
   cursor: grab;
+}
+#model {
+  pointer-events: inherit;
 }
 #model:active {
   cursor: grabbing;

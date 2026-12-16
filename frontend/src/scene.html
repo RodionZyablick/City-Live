@@ -3,10 +3,14 @@
     <section id="frame">
       <div id="sky" data-time="2">
         <img id="horizon" alt="" />
+        <img id="garden" alt="" />
         <div class="sunlight"></div>
       </div>
-      <canvas id="model" aria-label="Біла альтанка, просторова реконструкція"></canvas>
+      <div id="stage" role="img">
+        <canvas id="model"></canvas>
+      </div>
       <img id="photo" fetchpriority="high" alt="" />
+      <img id="facade" alt="" />
       <div id="shade"></div>
       <header>
         <button class="brand" data-to="0" aria-label="CityLive">
@@ -40,9 +44,11 @@
         <button class="cta" data-to=".69">Почати подорож <i data-icon="arrow"></i></button>
       </div>
       <div id="caption">
-        <small>ІВАНОВА ГОРА</small>
-        <h2>Біла альтанка</h2>
-        <button data-panel="history">Історія місця <i data-icon="arrow"></i></button>
+        <small></small>
+        <h2></h2>
+        <button id="story">Історія місця <i data-icon="arrow"></i></button>
+        <button id="exploreEstate" data-to="1.5" hidden>Оглянути в 3D <i data-icon="arrow"></i></button>
+        <button id="compareEstate" data-panel="compare" hidden>Тоді й тепер <i data-icon="arrow"></i></button>
       </div>
       <div id="spots"></div>
       <div id="tools">
@@ -91,7 +97,7 @@
           <button id="prev" aria-label="Попередня сцена"><i data-icon="left"></i></button>
           <b>01</b>
           <div class="rail"><div></div></div>
-          05
+          <span class="total"></span>
           <button id="forward" aria-label="Наступна сцена"><i data-icon="right"></i></button>
         </div>
       </footer>
