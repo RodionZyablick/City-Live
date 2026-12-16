@@ -46,7 +46,7 @@
 | `dykanka-1440.webp` | [Тріумфальна арка з колонами біля дороги на Диканьку](<https://commons.wikimedia.org/wiki/File:Triumphal_Arch_in_Dykanka_(2019-05-10)_01.jpg>) | Oleh Kushch | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `peremoha-1440.webp` | [Осіння алея парку, укрита жовтим листям](<https://commons.wikimedia.org/wiki/File:Парк_Перемога_(Полтава)_2.JPG>) | Batsv | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `dendropark-1440.webp` | [Ставок у дендропарку серед густих дерев і верб](<https://commons.wikimedia.org/wiki/File:Poltava_Dendropark_2018_(05).jpg>) | Batsv | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
-| `vorskla-1440.webp` | [Піщаний пляж на Ворсклі, над лісом на горі — монастир](<https://commons.wikimedia.org/wiki/File:Vorskla_Poltava.JPG>) | Paffka | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `vorskla-1440.webp` | [Піщаний пляж на Ворсклі, вдалині на пагорбі — церква](<https://commons.wikimedia.org/wiki/File:Vorskla_Poltava.JPG>) | Paffka | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 
 ## География и история
 

@@ -191,7 +191,10 @@ export function createMap(root, city, spots, select) {
     const pin = document.createElement('button')
     pin.className = 'pin'
     if (place.category === 'Парки й природа') pin.dataset.green = ''
-    pin.innerHTML = String(i + 1).padStart(2, '0') + '<span>' + place.name + '</span>'
+    const number = String(i + 1).padStart(2, '0')
+    pin.innerHTML = number + '<span>' + place.name + '</span>'
+    // Names hide at city zoom, so keep them in the accessible name.
+    pin.setAttribute('aria-label', number + ' ' + place.name)
     pin.onclick = () => select(i)
     root.append(pin)
     return pin
@@ -296,6 +299,7 @@ export function createMap(root, city, spots, select) {
   }
   function home() {
     showTour(null)
+    if (pins.every((pin) => !pin.hidden)) label.textContent = city.walk.name
     frame(hill, 19.25, [0.37, 0.153], 0)
   }
   function showTour(next) {
@@ -323,11 +327,13 @@ export function createMap(root, city, spots, select) {
     filter(spots)
     home()
   }
-  get('#overview').onclick = () =>
+  get('#overview').onclick = () => {
+    if (!tour && pins.every((pin) => !pin.hidden)) label.textContent = 'Уся Полтава'
     frame(
       places.filter((_, i) => !pins[i].hidden),
       17,
     )
+  }
   get('#zoomIn').onclick = () => zoomBy(1)
   get('#zoomOut').onclick = () => zoomBy(-1)
   flat.onpointerdown = (e) => {
