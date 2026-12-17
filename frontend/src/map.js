@@ -1,6 +1,6 @@
 import { world, clamp } from './engine.js'
 import { groupMarkers } from './markers.js'
-import { traceWalk, walkTrack, measurePath } from './walk.js'
+import { traceWalk, walkTrack, measurePath, nearestPlaces, accuracyRing } from './walk.js'
 import district from '../../content/poltava/ivanova-hora.json'
 import cityBase from '../../content/poltava/city-map.json'
 
@@ -14,7 +14,12 @@ const roam = (([west, south, east, north]) => {
   return [west - x, south - y, east + x, north + y]
 })(cityBase.bbox)
 // The guide order is also the pin order. select(i) opens spots[i].
-export async function createMap(root, city, spots, { select, group, change, cancelled }) {
+export async function createMap(
+  root,
+  city,
+  spots,
+  { select, group, change, cancelled, nearby, notify },
+) {
   const atlas = await loadAtlas(cityBase, district)
   if (cancelled()) return
   const get = (selector) => root.querySelector(selector)
@@ -34,6 +39,7 @@ export async function createMap(root, city, spots, { select, group, change, canc
     const pin = document.createElement('button')
     pin.className = 'pin'
     if (place.category === 'Парки й природа') pin.dataset.green = ''
+    if (place.category === 'Університети') pin.dataset.university = ''
     const number = String(i + 1).padStart(2, '0')
     pin.innerHTML = number + '<span>' + place.name + '</span>'
     // Names hide at city zoom, so keep them in the accessible name.
@@ -238,6 +244,12 @@ export async function createMap(root, city, spots, { select, group, change, canc
     selected = items
     tour = next
     label.textContent = title
+    for (const button of root.querySelectorAll('[data-browse]')) {
+      const active =
+        mode === 'filter' &&
+        spots.every((p, i) => (p.category === button.dataset.browse) === items.includes(i))
+      button.setAttribute('aria-pressed', String(active))
+    }
     route.classList.toggle('touring', !!tour)
     route.classList.toggle('filtered', mode !== 'hill' && !tour)
     pins.forEach((pin, i) => {
@@ -273,6 +285,14 @@ export async function createMap(root, city, spots, { select, group, change, canc
   get('#overview').onclick = overview
   get('#zoomIn').onclick = () => zoomBy(1)
   get('#zoomOut').onclick = () => zoomBy(-1)
+  // MapLibre handles its own canvas. A wheel over an HTML label or pin
+  // must also zoom the map and keep the journey at the final stop.
+  root.onwheel = (event) => {
+    if (!event.deltaY || event.defaultPrevented || event.target.closest('#mapOptions')) return
+    if (map && container.contains(event.target)) return
+    event.preventDefault()
+    zoomBy(clamp(-event.deltaY / 350, -1, 1))
+  }
   flat.onpointerdown = (e) => {
     flat.setPointerCapture(e.pointerId)
     drag = [e.clientX, e.clientY, ...world(center, zoom)]
@@ -376,8 +396,76 @@ export async function createMap(root, city, spots, { select, group, change, canc
     if (selectedFeature) closeInfo()
     redraw()
   }
+  const locate = get('#locate'),
+    here = get('#here'),
+    accuracy = get('#accuracy')
+  let positionFix
+  function setPosition(fix) {
+    positionFix = fix
+    here.hidden = !fix
+    const title = fix ? 'Приховати моє місце' : 'Моє місце'
+    locate.title = title
+    locate.setAttribute('aria-label', title)
+    locate.setAttribute('aria-pressed', String(!!fix))
+    if (!fix) accuracy.setAttribute('d', '')
+  }
+  get('#nearby').onclick = () => {
+    toggleOptions(false)
+    const origin = positionFix?.point ?? unproject([root.clientWidth / 2, root.clientHeight / 2])
+    nearby(nearestPlaces(spots, origin), positionFix?.meters)
+  }
+  locate.onclick = () => {
+    toggleOptions(false)
+    if (positionFix) {
+      setPosition(null)
+      if (label.textContent === 'Моє місце') overview()
+      return
+    }
+    if (!navigator.geolocation) return notify('Геолокація недоступна в цьому браузері')
+    locate.disabled = true
+    notify('Визначаємо ваше місце…')
+    // Request a single fix only on user action. Never persist or transmit it.
+    function fail(error) {
+      if (disposed) return
+      locate.disabled = false
+      notify(
+        error.code === 1
+          ? 'Доступ до геолокації закрито. Дозвольте його в браузері.'
+          : 'Не вдалося визначити місце. Спробуйте ще раз.',
+      )
+    }
+    function success({ coords }) {
+      if (disposed) return
+      locate.disabled = false
+      if (!root.classList.contains('revealed')) return
+      const [west, south, east, north] = cityBase.bbox
+      const { longitude: x, latitude: y, accuracy: meters } = coords
+      if (!(x >= west && x <= east && y >= south && y <= north))
+        return notify('Ви поза межами цієї карти Полтави')
+      const point = [x, y],
+        radius = Math.max(1, Math.round(meters))
+      const ring = accuracyRing(point, radius)
+      setPosition({ point, ring, meters: radius })
+      choose(indices, 'Моє місце')
+      frame(radius > 1300 ? [point] : ring, radius > 1300 ? 13 : 17.6)
+      notify('Точність близько ' + radius + ' м. Натисніть «Поруч», щоб знайти місця.')
+    }
+    try {
+      navigator.geolocation.getCurrentPosition(success, fail, {
+        enableHighAccuracy: true,
+        timeout: 12000,
+        maximumAge: 30000,
+      })
+    } catch (error) {
+      fail(error)
+    }
+  }
   function drawSurvey() {
     locateWalker()
+    if (positionFix) {
+      position(here, project(positionFix.point))
+      accuracy.setAttribute('d', pathOf(positionFix.ring.map(project)) + 'Z')
+    }
     const start = [scale.offsetLeft, scale.offsetTop + scale.offsetHeight]
     const meters = measurePath([unproject(start), unproject([start[0] + 86, start[1]])])
     const bar = scaleBar(meters, 86)
@@ -601,6 +689,7 @@ export async function createMap(root, city, spots, { select, group, change, canc
     },
     dispose() {
       pause()
+      root.onwheel = null
       disposed = true
       pendingMap?.remove()
       map?.remove()

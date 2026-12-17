@@ -62,12 +62,30 @@ export function traceWalk(district, segments) {
   return { points, meters, center: extent.map(([a, b]) => (a + b) / 2) }
 }
 
+export function nearestPlaces(places, origin) {
+  return places
+    .map((place) => ({ place, meters: measurePath([origin, [place.lon, place.lat]]) }))
+    .sort((a, b) => a.meters - b.meters)
+    .slice(0, 5)
+}
+// Project the outline too, so it follows rotation and pitch in the 3D view.
+export function accuracyRing([lon, lat], meters) {
+  const dy = ((meters / 6371008.8) * 180) / Math.PI
+  const dx = dy / Math.cos((lat * Math.PI) / 180)
+  return Array.from({ length: 48 }, (_, i) => {
+    const a = (2 * Math.PI * i) / 48
+    return [lon + Math.cos(a) * dx, lat + Math.sin(a) * dy]
+  })
+}
+
 const normalize = (s) => s.toLocaleLowerCase('uk-UA').replace(/['’ʼ]/g, '').trim()
 export function matchingPlaces(locations, search, category, saved) {
   const needle = normalize(search)
   return locations.filter((place) => {
     if (category === 'saved' ? !saved.has(place.id) : category && category !== place.category)
       return false
-    return normalize(place.name + ' ' + place.category).includes(needle)
+    return normalize([place.name, place.category, place.area, place.aliases].join(' ')).includes(
+      needle,
+    )
   })
 }

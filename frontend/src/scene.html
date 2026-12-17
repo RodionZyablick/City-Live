@@ -5,6 +5,7 @@
         <img id="horizon" alt="" />
         <img id="garden" alt="" />
         <img id="square" alt="" />
+        <img id="cityBackdrop" alt="" />
         <div class="sunlight" data-time="0"></div>
         <div class="sunlight" data-time="1"></div>
         <div class="sunlight" data-time="2"></div>
@@ -16,6 +17,8 @@
       <img id="photo" fetchpriority="high" alt="" />
       <img id="facade" alt="" />
       <img id="monument" alt="" />
+      <img id="museumPhoto" alt="" />
+      <img id="gloryPhoto" alt="" />
       <div id="shade"></div>
       <header>
         <button class="brand" data-to="0" aria-label="CityLive">
@@ -34,9 +37,7 @@
           <i data-icon="pin"></i>Полтава<i data-icon="chevron"></i>
         </button>
         <nav aria-label="Подорож">
-          <button data-to="1" id="toMap" aria-label="Карта">
-            <i data-icon="map"></i><span>Карта</span>
-          </button>
+          <button id="toMap" aria-label="Карта"><i data-icon="map"></i><span>Карта</span></button>
           <button id="like" aria-label="Додати до обраного" aria-pressed="false">
             <i data-icon="heart"></i>
           </button>
@@ -79,6 +80,7 @@
         <div id="tiles"></div>
         <canvas id="plan"></canvas>
         <svg id="route" width="100%" height="100%" aria-hidden="true">
+          <path id="accuracy"></path>
           <path class="border"></path>
           <path class="trail" pathLength="1"></path>
           <circle r="5.5"></circle>
@@ -91,6 +93,7 @@
           <path id="rulerLine"></path>
           <g></g>
         </svg>
+        <span id="here" hidden></span>
         <div id="mapButtons">
           <button id="perspective" hidden title="Змінити перспективу">2D</button>
           <button id="zoomIn" title="Збільшити карту">+</button>
@@ -111,6 +114,14 @@
           >
             <i data-icon="layers"></i>
           </button>
+          <button id="locate" aria-pressed="false" title="Моє місце" aria-label="Моє місце">
+            <i data-icon="locate"></i>
+          </button>
+          <div id="discover">
+            <button id="nearby">Поруч</button>
+            <button data-browse="Парки й природа">Де погуляти</button>
+            <button data-browse="Університети">Університети</button>
+          </div>
           <div id="mapOptions" hidden>
             <strong>Шари карти</strong>
             <label><input type="checkbox" name="labels" checked />Підписи</label>

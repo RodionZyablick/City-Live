@@ -1,4 +1,5 @@
 import { MercatorCoordinate } from 'maplibre-gl'
+import { museumGeometry, columnGeometry } from './architecture.js'
 import { colonnade } from './engine.js'
 import { estateGeometry } from './estate.js'
 import { halushkaGeometry } from './halushka.js'
@@ -121,7 +122,7 @@ function church(tower) {
 
 const origin = MercatorCoordinate.fromLngLat([34.56835, 49.58161])
 const unit = origin.meterInMercatorCoordinateUnits()
-const buildings = [165189776, 101576227, 114182804, 114182801]
+const buildings = [165189776, 101576227, 114182804, 114182801, 437030028, 643877564]
 function geometry(features) {
   const vertices = []
   function place(id, mesh, yaw, scale = 1, lift = 0, stride = 11) {
@@ -158,6 +159,9 @@ function geometry(features) {
   place(buildings[2], church(false), 0.263)
   place(buildings[3], church(true), 0.246)
   place(2371940502, halushkaGeometry(true), 0.33, 0.25, 0.42)
+  // Align the long facade and the plinth with their respective OSM outlines.
+  place(buildings[4], museumGeometry(true), -0.597, 2.07)
+  place(buildings[5], columnGeometry(true), -0.62, 1.57)
   return new Float32Array(vertices)
 }
 

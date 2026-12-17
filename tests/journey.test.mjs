@@ -4,18 +4,20 @@ import { end, journeyFrame, stops } from '../frontend/src/journey.js'
 import { halushkaModel, halushkaPose } from '../frontend/src/halushka.js'
 import guide from '../content/poltava/places.json' with { type: 'json' }
 
-test('the monument photo masks the model switch and all three scenes can be revisited', () => {
+test('five interactive landmarks precede the final map, including reduced motion', () => {
   for (const reduced of [false, true]) {
     const frames = stops.map((t) => journeyFrame(t, reduced))
     assert.deepEqual(
-      frames.filter((f) => f.active).map((f) => f.index),
-      [3, 6, 8],
+      frames.filter((f) => f.active).map((f) => f.scene),
+      [0, 1, 2, 3, 4],
     )
-    assert.equal(frames[4].map, 1)
-    assert.equal(frames[6].estate, true)
-    assert.equal(frames[7].monument, 1)
-    assert.equal(frames.at(-1).halushka, true)
-    assert.equal(frames.at(-1).monument, 0)
+    assert.ok(frames.slice(0, -1).every((f) => f.map === 0))
+    assert.equal(frames.at(-1).map, 1)
+    for (const i of [4, 6, 8, 10]) {
+      assert.equal(frames[i].cover, 1)
+      assert.equal(frames[i + 1].cover, 0)
+      assert.equal(frames[i].scene, frames[i + 1].scene)
+    }
     assert.deepEqual(
       frames,
       stops
@@ -25,8 +27,13 @@ test('the monument photo masks the model switch and all three scenes can be revi
         .reverse(),
     )
   }
-  assert.equal(journeyFrame(1.6, false).monument, 1)
-  assert.equal(stops.at(-1), end)
+  let last = journeyFrame(0, false)
+  for (let i = 1; i <= Math.round(end * 1000); i++) {
+    const next = journeyFrame(i / 1000, false)
+    if (next.scene !== last.scene) assert.ok(next.cover === 1 && last.cover === 1)
+    assert.ok(next.map >= last.map)
+    last = next
+  }
 })
 test('the monument has a dozen dumplings and three accessible details at rest', () => {
   const parts = []

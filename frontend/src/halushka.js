@@ -250,7 +250,7 @@ const surface = `
     polish=.48;
     occlusion=.77+.23*smoothstep(1.7,3.4,p.y);
   } else if(material==2.) {
-    surface*=1.+.24*flecks+.08*mottle-.21*step(.435,flecks);
+    surface*=1.+.11*flecks+.062*mottle-.085*step(.458,flecks);
     occlusion=.62+.38*smoothstep(-.26,.88,N.y);
     glint=.1*smoothstep(.8,1.,N.y);
   } else if(material==3.) {
@@ -277,7 +277,7 @@ const surface = `
   light+=night*vec3(.55,.3,.07)*smoothstep(.3,3.3,p.y);
   pixel=vec4(surface*light+reflection*tint*shadow,1.);
 `
-export const halushkaModel = { geometry: halushkaGeometry, stride, shadowSpan: 11.3, surface }
+export const halushkaModel = { geometry: halushkaGeometry, stride, mineral:'material==1.?.38:float(material==2.||material==5.)', shadowSpan: 11.3, surface }
 
 export const halushkaYaw = 0.24
 export function halushkaPose(t, drag, focus, w, h, reduced) {

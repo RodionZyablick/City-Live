@@ -1,10 +1,17 @@
 import { abs, clamp, smooth } from './engine.js'
 
-// One unit is the original four viewport heights. The map fully covers the
-// handoff between models, including when the reader scrolls backwards.
-export const stops = [0, 0.29, 0.51, 0.69, 1, 1.18, 1.5, 1.68, 2]
-export const end = stops.at(-1)
-
+// Keep each photograph opaque through the swap of the underlying geometry.
+export const sceneStops = [0.69, 1.5, 2, 2.5, 3]
+export const end = 3.28
+export const stops = [
+  0,
+  0.29,
+  0.51,
+  sceneStops[0],
+  ...sceneStops.slice(1).flatMap((t) => [+(t - 0.32).toFixed(2), t]),
+  end,
+]
+const cuts = [0, 1.05, 1.6, 2.1, 2.6]
 export function journeyFrame(value, reduced) {
   const position = clamp(value, 0, end)
   const index = stops.reduce(
@@ -12,25 +19,32 @@ export function journeyFrame(value, reduced) {
     0,
   )
   const t = reduced ? stops[index] : position
-  const halushka = t >= 1.6
-  const estate = t > 1.05 && !halushka
-  const monument = smooth(1.51, 1.595, t) * (1 - smooth(1.7, 1.81, t))
-  const progress = halushka ? clamp((t - 1.6) / 0.4) : estate ? clamp((t - 1.05) / 0.45) : clamp(t)
-  const map = smooth(0.875, 0.975, t) * (1 - smooth(1.05, 1.16, t))
-  const active = halushka
-    ? progress >= 0.9
-    : estate
-      ? progress >= 0.84 && t < 1.515
-      : t >= 0.6 && t < 0.81
-  const fade = estate
-    ? smooth(0.32, 0.47, progress)
-    : reduced
-      ? Number(t > 0)
-      : smooth(0.2, 0.35, t)
-  const caption = halushka
-    ? smooth(1.6, 1.67, t)
-    : estate
-      ? smooth(1.095, 1.16, t) * (1 - smooth(1.51, 1.59, t))
-      : smooth(0.34, 0.46, t) * (1 - smooth(0.8, 0.89, t))
-  return { index, estate, halushka, monument, progress, map, active, fade, caption }
+  const scene = cuts.findLastIndex((cut) => t >= cut)
+  const progress = scene
+    ? clamp((t - cuts[scene]) / (sceneStops[scene] - cuts[scene]))
+    : Math.min(t, 0.76)
+  const map = smooth(3.055, 3.25, t)
+  const active =
+    scene === 0
+      ? t >= 0.6 && t < 0.83
+      : progress >= (scene === 1 ? 0.84 : 0.9) && t < sceneStops[scene] + 0.035
+  let cover = 0,
+    photo = 0
+  for (let i = 1; i < cuts.length; i++) {
+    const c = cuts[i]
+    const opacity =
+      smooth(i === 1 ? 0.83 : c - 0.085, c - 0.006, t) *
+      (1 - smooth(c + (i === 1 ? 0.144 : 0.1), c + (i === 1 ? 0.211 : 0.21), t))
+    if (opacity > 0) {
+      cover = opacity
+      photo = i
+    }
+  }
+  const fade = reduced ? Number(t > 0) : smooth(0.2, 0.35, t)
+  const caption =
+    scene === 0
+      ? smooth(0.34, 0.46, t) * (1 - smooth(0.8, 0.92, t))
+      : smooth(cuts[scene], cuts[scene] + 0.07, t) *
+        (1 - smooth(sceneStops[scene] + 0.02, sceneStops[scene] + 0.095, t))
+  return { scene, photo, index, progress, cover, map, active, fade, caption }
 }

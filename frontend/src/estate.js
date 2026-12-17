@@ -96,7 +96,11 @@ export function estateGeometry(lite = false, parts = []) {
       for(const side of [-1,1]) {
         board(sx,1.705+side*.535,.174,1.02,.079,.048,oak)
         board(sx+side*.45,1.705,.174,.086,1.11,.047,oak)
-        board(x+.691*shutterSide,1.705+side*.374,.198,.265,.069,.063,dark)
+        const hinge=x+.691*shutterSide
+        board(hinge,1.705+side*.374,.198,.265,.069,.063,dark)
+        board(hinge-.088*shutterSide,1.705+side*.374,.231,.049,.133,.053,dark)
+        for(const dx of [-.035,.084])board(hinge+dx*shutterSide,1.705+side*.374,.235,.023,.023,.017,brass)
+        board(sx+side*.137,1.705,.157,.012,.985,.014,dark)
       }
     }
     if(open) {
@@ -344,7 +348,7 @@ const surface = `
   pixel=vec4(surface*illumination+gloss*tint*shadow+emissive,1.);
 `
 
-export const estateModel = { geometry: estateGeometry, stride, shadowSpan: 16.5, surface }
+export const estateModel = { geometry: estateGeometry, stride, mineral:'float(material==1.||material==5.||material==6.)', shadowSpan: 16.5, surface }
 
 // Match the 1440 × 926 facade shot at its centre crop before pulling back.
 const photoEye = [14.602, 1.498, 8.865]

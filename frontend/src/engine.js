@@ -313,10 +313,10 @@ const lights = [
     shade: [0.19, 0.26, 0.38],
   },
 ]
-// Both landmarks use the same drawing surface and shadow map. Only the model
+// All landmarks use the same drawing surface and shadow map. Only the model
 // currently on screen needs a depth pass, even when switching back and forth.
 function createShadowMap(gl, compact) {
-  const resolution = compact ? 1024 : 2048
+  const resolution = min(gl.getParameter(gl.MAX_TEXTURE_SIZE), compact ? 2048 : 3072)
   const depthMap = gl.createTexture()
   gl.activeTexture(gl.TEXTURE1)
   gl.bindTexture(gl.TEXTURE_2D, depthMap)
@@ -335,10 +335,23 @@ function createShadowMap(gl, compact) {
   if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
     throw Error('Invalid shadow buffer')
   gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-  return { framebuffer, resolution, depthMap }
+  // A seamless, mipmapped density field. All materials sample it in object
+  // space so pits, missing plaster and the exposed edges stay put when orbiting.
+  const density = gl.createTexture()
+  gl.activeTexture(gl.TEXTURE2)
+  gl.bindTexture(gl.TEXTURE_3D, density)
+  let state = 437030028
+  const voxels = Uint8Array.from({ length: 64 ** 3 }, () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    return state >>> 24
+  })
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 64, 64, 64, 0, gl.RED, gl.UNSIGNED_BYTE, voxels)
+  gl.generateMipmap(gl.TEXTURE_3D)
+  gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+  return { framebuffer, resolution, depthMap, density }
 }
 
-function renderGL(canvas, gl, model, shadow, compact) {
+function renderGL(canvas, gl, model, shadow) {
   const { framebuffer, resolution, depthMap } = shadow
   const pr = gl.createProgram()
   function compile(type, source) {
@@ -354,7 +367,7 @@ function renderGL(canvas, gl, model, shadow, compact) {
     uniform vec3 sun, lightRight, lightUp;
     vec3 projectLight(vec3 point) {
       vec3 q=point-vec3(0.,4.,0.);
-      return vec3(dot(q,lightRight),dot(q,lightUp),-dot(q,sun))/${model?.shadowSpan ?? 9.5};
+      return vec3(dot(q,lightRight),dot(q,lightUp),-dot(q,sun))/${(model?.shadowSpan ?? 9.5).toFixed(2)};
     }
   `
   compile(
@@ -392,6 +405,7 @@ function renderGL(canvas, gl, model, shadow, compact) {
     uniform bool depthPass;
     uniform sampler2D inscription;
     uniform sampler2DShadow sunlight;
+    uniform highp sampler3D density;
     out vec4 pixel;
 
     float visibility(vec3 N,float incidence){
@@ -426,14 +440,31 @@ function renderGL(canvas, gl, model, shadow, compact) {
       float offset=a-clamp(round(a/stepAngle+.5)-.5,-3.5,3.5)*stepAngle;
       vec2 local=vec2(r*sin(offset),r*cos(offset)-5.5);
       float distanceToColumn=length(local);
+      // Surface gradient in the tangent plane. The projected noise footprint
+      // automatically fades the smallest pores at long viewing distances.
+      float plaster=texture(density,p*.059).r;
+      float scale=texture(density,p*.234).r;
+      float grit=texture(density,p*.87).r;
+      float mineral=${model?.mineral ?? '1.'};
+      float erosion=.45*plaster+.32*scale+.23*grit+.051*(1.-smoothstep(.1,.8,p.y));
+      float chip=smoothstep(.711,.758,erosion)*mineral;
+      float edge=(smoothstep(.677,.708,erosion)-smoothstep(.718,.758,erosion))*mineral;
+      float depth=mineral*(.005*plaster+.003*scale+.0024*grit)-.011*chip+.002*edge;
+      vec3 dx=dFdx(p),dy=dFdy(p);
+      vec3 tx=cross(dy,N),ty=cross(N,dx);
+      float area=dot(dx,tx);
+      N=normalize((abs(area)+1e-10)*N-sign(area)*(dFdx(depth)*tx+dFdy(depth)*ty));
       float incidence=max(0.,dot(N,sun));
       float shadow=incidence>0.?visibility(N,incidence):0.;
       float occlusion=1.;
       float flecks=grain(floor(p*86.))-.5;
       float mottle=grain(floor(p*24.))-.5;
-      vec3 surface=c;
+      vec3 surface=c*(1.+mineral*(.104*(plaster-.5)+.127*(grit-.5))+.119*edge);
+      surface=mix(surface,surface*vec3(.64,.56,.49)*(.86+.33*scale),chip);
       float polish=.018;
-      ${model?.surface ?? `
+      ${
+        model?.surface ??
+        `
       if(p.y<-.08){
         polish=.1;
         surface*=1.+.085*flecks+.038*mottle;
@@ -473,7 +504,8 @@ function renderGL(canvas, gl, model, shadow, compact) {
       illumination+=night*vec3(.95,.56,.22)*uplight*(1.-smoothstep(.1,7.2,p.y));
       illumination+=night*vec3(.46,.29,.11)*smoothstep(6.55,7.22,p.y)*(1.-smoothstep(7.89,8.44,p.y));
       pixel=vec4(surface*illumination+specular*tint*shadow,1.);
-      `}
+      `
+      }
     }`,
   )
   gl.linkProgram(pr)
@@ -492,7 +524,7 @@ function renderGL(canvas, gl, model, shadow, compact) {
   const vao = gl.createVertexArray()
   gl.bindVertexArray(vao)
   const stride = model?.stride ?? 10
-  const vertices = (model?.geometry ?? colonnade)(compact)
+  const vertices = (model?.geometry ?? colonnade)(false)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
@@ -508,6 +540,7 @@ function renderGL(canvas, gl, model, shadow, compact) {
   }
   gl.enable(gl.DEPTH_TEST)
   gl.uniform1i(loc('sunlight'), 1)
+  gl.uniform1i(loc('density'), 2)
   const count = vertices.length / stride
   const draw = () => gl.drawArrays(gl.TRIANGLES, 0, count)
   function paint(v, l) {
@@ -550,45 +583,72 @@ function renderGL(canvas, gl, model, shadow, compact) {
   }
   return paint
 }
-// Software projection for embedded viewers without WebGL.
-function renderCPU(canvas, model) {
-  const c = canvas.getContext('2d'),
-    mesh = (model?.geometry ?? colonnade)(true),
-    stride = model?.stride ?? 10,
-    faces = []
-  for (let i = 0; i < mesh.length; i += stride * 6) {
-    const read = (j) => Array.from(mesh.subarray(i + j, i + j + 3))
-    const pts = [read(0), read(stride), read(stride * 2), read(stride * 5)]
-    const base = pts.every((p) => p[1] <= 0)
-    // The broad fan under the monument reaches the centre of the table.
-    // A depth sort by face centre alone paints its underside over the table.
-    if (model && pts.every((p) => p[1] < 0)) continue
-    faces.push({ pts, base, n: read(3), rgb: mul(read(6), mesh[i + 9]) })
-  }
-  return (v, l) => {
-    c.setTransform(canvas.width / v.w, 0, 0, canvas.height / v.h, 0, 0)
-    c.clearRect(0, 0, v.w, v.h)
-    const sun = unit(l.sun)
-    for (const face of faces) {
-      face.q = face.pts.map(v.project)
-      face.z = face.q.reduce((z, p) => z + p[2], 0)
-    }
-    faces.sort((a, b) => b.base - a.base || b.z - a.z)
-    c.lineWidth = 0.55
-    for (const { q, n, rgb } of faces) {
-      if (q.some((p) => p[2] < 0.2)) continue
-      const light = max(0, dot(n, sun)) * 0.67 + 0.055
-      c.fillStyle = c.strokeStyle =
-        'rgb(' +
-        rgb
-          .map((f, j) => Math.round(255 * f * (l.shade[j] * (0.91 + 0.14 * n[1]) + l.tint[j] * light)))
-          .join(',') +
-        ')'
-      c.beginPath()
-      for (const p of q) c.lineTo(p[0], p[1])
-      c.closePath()
-      c.fill()
-      c.stroke()
+// The Canvas fallback uses reciprocal depth at every pixel. Sorting entire
+// faces by their centres made tall walls cover their own windows at an angle.
+function softwareRenderer(canvas) {
+  const c = canvas.getContext('2d')
+  let pixels, depth
+  return (model) => {
+    const mesh = (model?.geometry ?? colonnade)(true)
+    const stride = model?.stride ?? 10
+    return (v, light) => {
+      const { width, height } = canvas
+      if (pixels?.width !== width || pixels.height !== height) {
+        pixels = c.createImageData(width, height)
+        depth = new Float32Array(width * height)
+      }
+      const data = pixels.data
+      data.fill(0)
+      depth.fill(0)
+      const sun = unit(light.sun)
+      const sx = width / v.w,
+        sy = height / v.h
+      function vertex(i) {
+        const [x, y, z] = v.project([mesh[i], mesh[i + 1], mesh[i + 2]])
+        return [x * sx, y * sy, 1 / z]
+      }
+      for (let i = 0; i < mesh.length; i += 3 * stride) {
+        const [x, y, z] = vertex(i),
+          [bx, by, bz] = vertex(i + stride),
+          [cx, cy, cz] = vertex(i + 2 * stride)
+        if (min(z, bz, cz) <= 0 || max(z, bz, cz) > 5) continue
+        const x0 = max(0, Math.ceil(min(x, bx, cx) - 0.5)),
+          x1 = min(width - 1, Math.floor(max(x, bx, cx) - 0.5))
+        const y0 = max(0, Math.ceil(min(y, by, cy) - 0.5)),
+          y1 = min(height - 1, Math.floor(max(y, by, cy) - 0.5))
+        if (x0 > x1 || y0 > y1) continue
+        const det = (bx - x) * (cy - y) - (by - y) * (cx - x)
+        if (abs(det) < 1e-7) continue
+        const ux = (cy - y) / det,
+          uy = (x - cx) / det,
+          vx = (y - by) / det,
+          vy = (bx - x) / det
+        const diffuse =
+          0.055 + 0.67 * max(0, sun[0] * mesh[i + 3] + sun[1] * mesh[i + 4] + sun[2] * mesh[i + 5])
+        const ambient = 0.91 + 0.14 * mesh[i + 4]
+        const channel = (j) =>
+          255 * mesh[i + 6 + j] * mesh[i + 9] * (light.shade[j] * ambient + light.tint[j] * diffuse)
+        const r = channel(0),
+          g = channel(1),
+          b = channel(2)
+        for (let row = y0; row <= y1; row++) {
+          let u = ux * (x0 + 0.5 - x) + uy * (row + 0.5 - y),
+            v = vx * (x0 + 0.5 - x) + vy * (row + 0.5 - y)
+          for (let col = x0; col <= x1; col++, u += ux, v += vx) {
+            if (u < 0 || v < 0 || u + v > 1) continue
+            const d = z + u * (bz - z) + v * (cz - z),
+              index = row * width + col
+            if (d <= depth[index]) continue
+            depth[index] = d
+            const offset = index * 4
+            data[offset] = r
+            data[offset + 1] = g
+            data[offset + 2] = b
+            data[offset + 3] = 255
+          }
+        }
+      }
+      c.putImageData(pixels, 0, 0)
     }
   }
 }
@@ -596,13 +656,14 @@ function renderer(canvas, onRestore) {
   const models = new Map()
   const compact = canvas.clientWidth < 640
   let gl = canvas.getContext('webgl2', { antialias: true, alpha: true })
-  let shadow
+  let shadow, software
   function release() {
     for (const paint of models.values()) paint.dispose?.()
     models.clear()
     if (shadow) {
       gl.deleteFramebuffer(shadow.framebuffer)
       gl.deleteTexture(shadow.depthMap)
+      gl.deleteTexture(shadow.density)
       shadow = null
     }
   }
@@ -620,7 +681,7 @@ function renderer(canvas, onRestore) {
     if (gl) {
       try {
         shadow ??= createShadowMap(gl, compact)
-        return renderGL(canvas, gl, model, shadow, compact)
+        return renderGL(canvas, gl, model, shadow)
       } catch (error) {
         console.warn(error)
         // Once a canvas has a GL context it cannot also acquire a 2D one.
@@ -631,7 +692,8 @@ function renderer(canvas, onRestore) {
         gl = null
       }
     }
-    return renderCPU(canvas, model)
+    software ??= softwareRenderer(canvas)
+    return software(model)
   }
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', onRestore)
@@ -693,11 +755,18 @@ function pose(progress, drag, focus, w, h, reduced) {
 }
 function world([lon, lat], z) {
   const scale = 256 * 2 ** z
-  return [(lon / 360 + 0.5) * scale, ((1 - Math.asinh(Math.tan((lat * PI) / 180)) / PI) / 2) * scale]
+  return [
+    (lon / 360 + 0.5) * scale,
+    ((1 - Math.asinh(Math.tan((lat * PI) / 180)) / PI) / 2) * scale,
+  ]
 }
 export {
   viewCamera,
-  add, mul, cross, unit, dot,
+  add,
+  mul,
+  cross,
+  unit,
+  dot,
   colonnade,
   inscription,
   drawInscription,

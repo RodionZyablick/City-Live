@@ -21,8 +21,7 @@ const media = Object.fromEntries(
     'lilacs-1080.webp',
     'lilacs-1920.webp',
     'yard-960.webp',
-    details.bowl.local,
-    details.supper.local,
+    ...Object.values(details).map((photo) => photo.local),
   ].map((file) => [file, import.meta.env.BASE_URL + 'media/poltava/images/' + file]),
 )
 

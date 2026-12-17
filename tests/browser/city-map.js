@@ -14,7 +14,7 @@ async (page) => {
     await button('Карта').click()
     await page.locator('.pin:visible, .cluster:visible').first().waitFor()
     const pins = await page.locator('.pin').count()
-    if (pins !== 18) throw Error(name + ': expected 18 pins, saw ' + pins)
+    if (pins !== 27) throw Error(name + ': expected 27 pins, saw ' + pins)
 
     await page.locator('#overview').click()
     await page.waitForTimeout(1500)
@@ -42,7 +42,7 @@ async (page) => {
       }, expected)
       if (problems.length) throw Error(name + ': ' + problems.join(', '))
     }
-    await checkVisible(18)
+    await checkVisible(27)
     const group = page.locator('.cluster:visible').first()
     const ids = (await group.getAttribute('data-members')).split(',')
     await group.click()
@@ -55,7 +55,7 @@ async (page) => {
     await dialog.locator('[data-category="Парки й природа"]').click()
     await dialog.locator('#applyFilter').click()
     await page.waitForTimeout(800)
-    await checkVisible(4)
+    await checkVisible(6)
     await page.screenshot({ path: 'parks-' + name + '.jpg', quality: 85 })
 
     await page.locator('#walk').click()
@@ -73,7 +73,7 @@ async (page) => {
 
     await page.locator('#overview').click()
     await page.waitForTimeout(800)
-    await checkVisible(18)
+    await checkVisible(27)
     const park = page.getByRole('button', { name: /^17/ })
     if (await park.isVisible()) await park.click()
     else {

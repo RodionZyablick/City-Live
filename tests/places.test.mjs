@@ -8,7 +8,15 @@ const read = (name) =>
 const data = read('places')
 const city = read('city')
 const assets = readFileSync(new URL('../docs/ASSETS.md', import.meta.url), 'utf8')
-const licenses = ['CC BY-SA 4.0', 'CC BY-SA 3.0', 'CC BY-SA 2.0', 'Public domain']
+const licenses = [
+  'CC BY-SA 4.0',
+  'CC BY-SA 3.0',
+  'CC BY-SA 2.0',
+  'Public domain',
+  'CC0 1.0',
+  'Attribution',
+  'CC BY 3.0',
+]
 
 test('every place and trip has a unique id, a sourced text and a licensed photo', () => {
   const ids = new Set(city.locations.map((p) => p.id))

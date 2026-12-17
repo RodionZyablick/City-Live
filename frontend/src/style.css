@@ -39,6 +39,8 @@ canvas,
 #sky,
 #photo,
 #monument,
+#museumPhoto,
+#gloryPhoto,
 #facade,
 #shade,
 #map,
@@ -59,6 +61,8 @@ canvas,
   filter: saturate(0.95) sepia(0.1);
   will-change: transform, opacity;
 }
+#museumPhoto,
+#gloryPhoto,
 #facade,
 #monument {
   opacity: 0;
@@ -70,6 +74,7 @@ canvas,
 }
 #horizon,
 #garden,
+#cityBackdrop,
 #square {
   width: 100%;
   height: 100%;
@@ -79,27 +84,30 @@ canvas,
   opacity: 0.92;
 }
 #garden,
+#cityBackdrop,
 #square {
   display: none;
   transform: scale(1.13);
-  filter: blur(12px) brightness(0.83);
+  filter: blur(5px) brightness(0.83);
 }
 .estate #horizon,
+.architecture #horizon,
 .halushka #horizon {
   display: none;
 }
+.architecture #cityBackdrop,
 .estate #garden,
 .halushka #square {
   display: block;
 }
-#sky[data-time='0'] :is(#garden, #square) {
-  filter: blur(12px) sepia(0.25) brightness(0.9);
+#sky[data-time='0'] :is(#garden, #square, #cityBackdrop) {
+  filter: blur(5px) sepia(0.25) brightness(0.9);
 }
-#sky[data-time='1'] :is(#garden, #square) {
-  filter: blur(12px) saturate(1.1);
+#sky[data-time='1'] :is(#garden, #square, #cityBackdrop) {
+  filter: blur(5px) saturate(1.1);
 }
-#sky[data-time='3'] :is(#garden, #square) {
-  filter: blur(12px) brightness(0.36) saturate(0.65);
+#sky[data-time='3'] :is(#garden, #square, #cityBackdrop) {
+  filter: blur(5px) brightness(0.36) saturate(0.65);
 }
 .sunlight {
   position: absolute;
@@ -438,6 +446,7 @@ h2 {
 #caption button {
   font-size: 14px;
 }
+.architecture #caption h2,
 .estate #caption h2,
 .halushka #caption h2 {
   max-width: 8.5em;
@@ -759,6 +768,94 @@ dialog.detail::backdrop {
   top: max(74px, 14%);
   max-width: calc(100% - var(--pad) * 2 - 52px);
 }
+#locate,
+#discover button {
+  background: var(--milk);
+  color: var(--pine);
+  border-radius: 26px;
+  box-shadow: 0 5px 22px #14332f26;
+}
+#locate {
+  width: 42px;
+  flex: none;
+}
+#locate[aria-pressed='true'] {
+  background: #185a99;
+  color: white;
+}
+#discover {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#discover button {
+  padding: 0 14px;
+  font:
+    700 13px 'Manrope Variable',
+    sans-serif;
+  white-space: nowrap;
+}
+#discover button[aria-pressed='true'],
+#discover button:hover,
+#locate:hover {
+  color: white;
+  background: var(--pine);
+}
+.pin[data-university] {
+  background: #35567d;
+}
+#map #here {
+  position: absolute;
+  z-index: 3;
+  width: 19px;
+  height: 19px;
+  translate: -50% -50%;
+  background: #1975cc;
+  border: 3px solid white;
+  box-shadow:
+    0 0 0 5px #207dc92e,
+    0 2px 6px #09395255;
+  border-radius: 50%;
+  pointer-events: none;
+}
+#accuracy {
+  stroke: #2776b7;
+  stroke-width: 1.4;
+  fill: #2f83d02b;
+}
+@media (max-width: 1000px) {
+  #mapSearch {
+    flex-wrap: wrap;
+    width: 310px;
+    row-gap: 7px;
+  }
+  #mapLabel {
+    flex: 1;
+  }
+  #discover {
+    flex-basis: 100%;
+    gap: 5px;
+  }
+  #discover button {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  #discover button {
+    font-size: 11px;
+    padding: 0 7px;
+  }
+}
+@media (max-height: 530px) {
+  #mapSearch {
+    flex-wrap: nowrap;
+  }
+  #discover {
+    display: none;
+  }
+}
 #mapLabel span,
 #walk strong {
   white-space: nowrap;
@@ -965,7 +1062,11 @@ dialog.detail::backdrop {
     font-size: 13px;
   }
   #mapLabel i:last-child {
-    margin-left: 0;
+    display: none;
+  }
+  #mapLabel {
+    padding: 0 8px;
+    font-size: 12px;
   }
 }
 #scale {
@@ -1338,7 +1439,10 @@ dialog.wide {
 #toast {
   position: absolute;
   left: 50%;
-  top: 15%;
+  top: 25%;
+  text-align: center;
+  width: max-content;
+  max-width: min(80vw, 380px);
   translate: -50% 0;
   border-radius: 25px;
   background: var(--pine);

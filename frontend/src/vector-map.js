@@ -18,7 +18,7 @@ export function createVectorMap(container, center, zoom, style, bounds, minZoom)
     maxPitch: 60,
     minZoom,
     maxZoom: 20,
-    scrollZoom: false,
+    scrollZoom: true,
     dragRotate: true,
     pitchWithRotate: true,
     keyboard: false,

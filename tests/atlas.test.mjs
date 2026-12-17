@@ -7,6 +7,24 @@ import guide from '../content/poltava/places.json' with { type: 'json' }
 
 const data = JSON.parse(gunzipSync(readFileSync('content/poltava/detail.geojson.gz')))
 const atlas = buildAtlas(data.features)
+test('university, museum and garden pins stay within surveyed footprints', () => {
+  for (const id of [
+    'nupp',
+    'pnpu',
+    'puet',
+    'pdau',
+    'pdmu',
+    'aviation',
+    'literature',
+    'birch',
+    'shevchenko',
+  ]) {
+    const place = guide.places.find((p) => p.id === id)
+    const f = data.features.find((f) => 'way/' + f.id === place.osm)
+    assert.equal(f.geometry.type, 'Polygon')
+    assert.ok(contains(f.geometry.coordinates, [place.lon, place.lat]), id)
+  }
+})
 test('offline map includes buildings, paths, transport, searchable Ukrainian addresses', () => {
   for (const [kind, min] of [
     ['building', 8000],

@@ -15,9 +15,8 @@ for (const file of [
   ...Object.values(city.photos).map((photo) => photo.file),
   ...city.locations.map((place) => place.thumbnail),
   ...[...guide.places, ...guide.trips].map((item) => item.photo.thumbnail),
-  guide.places.find((p) => p.id === 'halushka').photo.local,
-  details.bowl.local,
-  details.supper.local,
+  ...guide.places.filter((p) => p.details).map((p) => p.photo.local),
+  ...Object.values(details).map((photo) => photo.local),
 ]) {
   media[file] = dataUri('frontend/public/media/poltava/images/' + file, 'image/webp')
 }
