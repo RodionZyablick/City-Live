@@ -13,7 +13,6 @@ import {
   angle,
   PI,
 } from './engine.js'
-import { createMap } from './map.js'
 import { matchingPlaces } from './walk.js'
 import { estateModel, estatePose, estateYaw } from './estate.js'
 import { journeyFrame, stops, end } from './journey.js'
@@ -72,6 +71,9 @@ function mount(root, city, media) {
     time = 2,
     ready = false,
     mapController,
+    mapPromise,
+    currentTour,
+    destroyed = false,
     afterMap,
     toastId,
     moveId
@@ -136,6 +138,26 @@ function mount(root, city, media) {
     el.inert = opacity < 0.25
   }
 
+  function loadMap() {
+    if (mapPromise) return
+    mapPromise = import('./map.js')
+      .then(({ createMap }) => {
+        if (destroyed) return
+        mapController = createMap(map, city, sights, {
+          select: (i) => openPlace(sights[i]),
+          group: showGroup,
+          change: updateWalk,
+        })
+        afterMap?.()
+        afterMap = null
+        schedule()
+      })
+      .catch(() => {
+        mapPromise = null
+        if (!destroyed) toast('Карта недоступна. Місця можна переглянути в меню.')
+      })
+  }
+
   function update() {
     raf = 0
     if (!w || !h) return
@@ -188,11 +210,7 @@ function mount(root, city, media) {
     visible(map, mapOpacity)
     map.style.pointerEvents = mapOpacity > 0.9 ? 'auto' : 'none'
     map.style.transform = 'scale(' + (motion.matches ? 1 : 1.34 - 0.34 * mapOpacity) + ')'
-    if (mapOpacity > 0 && !mapController) {
-      mapController = createMap(map, city, sights, (i) => openPlace(sights[i]))
-      afterMap?.()
-      afterMap = null
-    }
+    if (p > 0.6 && p < 1.2) loadMap()
     if (mapVisible !== mapOpacity > 0.9) {
       mapVisible = mapOpacity > 0.9
       map.classList.toggle('revealed', mapVisible)
@@ -258,6 +276,7 @@ function mount(root, city, media) {
   }
   function go(to) {
     if (panel.open) panel.close()
+    if (to === 1) loadMap()
     if (to > 1) loadEstate()
     moveId?.()
     const start = trip.scrollTop
@@ -415,6 +434,7 @@ function mount(root, city, media) {
         link('https://www.openstreetmap.org/' + item.osm, 'OpenStreetMap') +
         action('data-focus="' + item.id + '" class="primary"', 'Показати на карті') +
         savedButton(item) +
+        routeBack(item) +
         guide.routes
           .filter((tour) => tour.stops.includes(item.id))
           .map((tour) => action('data-tour="' + tour.id + '"', 'Маршрут: ' + tour.name))
@@ -426,6 +446,54 @@ function mount(root, city, media) {
     tour.walkMinutes < 60
       ? tour.walkMinutes + ' хв'
       : (tour.walkMinutes / 60).toFixed(1).replace('.', ',') + ' год'
+  const kilometers = (tour) => (tour.meters / 1000).toFixed(1).replace('.', ',') + ' км'
+  function updateWalk(tour, mode, distance) {
+    currentTour = tour
+    if (mode !== 'filter') filter = { search: '', category: '' }
+    const hill = mode === 'hill'
+    $('#walk img').src =
+      media[tour ? sightOf(tour.stops[0]).thumbnail : city.locations[hill ? 1 : 0].thumbnail]
+    $('#walk small').textContent = tour
+      ? kilometers(tour) + ' · ' + minutes(tour) + ' ходи'
+      : hill
+        ? 'Прогулянка · ' + distance
+        : 'Полтава пішки'
+    $('#walk strong').textContent = tour
+      ? tour.name
+      : hill
+        ? city.walk.destination
+        : 'Вибрати маршрут'
+    $('#walk').dataset.panel = tour ? 'itinerary' : hill ? 'walk' : 'tours'
+  }
+  function showGroup(members) {
+    panelContent(
+      'НА КАРТІ · ' + members.length,
+      'Місця поруч',
+      members.map((i) => placeRow(sights[i])).join('') +
+        action('data-zoom-group class="primary"', 'Наблизити на карті') +
+        more('places', 'Усі місця'),
+    )
+    $('[data-zoom-group]').onclick = () => onMap(() => mapController.zoomGroup(members))
+  }
+  function showItinerary(tour) {
+    panelContent(
+      kilometers(tour) + ' · ' + minutes(tour) + ' ходи · ' + tour.duration,
+      tour.name,
+      '<p>' +
+        tour.copy +
+        '</p>' +
+        tour.stops.map((id, i) => placeRow(sightOf(id), i + 1)).join('') +
+        [tour.note, tour.transport]
+          .filter(Boolean)
+          .map((note) => '<p class="resultCount">' + note + '</p>')
+          .join('') +
+        action('data-tour="' + tour.id + '" class="primary"', 'Весь маршрут на карті') +
+        more('tours', 'Вибрати інший маршрут') +
+        action('data-end-tour', 'Завершити маршрут'),
+    )
+  }
+  const routeBack = (item) =>
+    currentTour?.stops.includes(item.id) ? more('itinerary', 'Зупинки маршруту') : ''
   function showTours() {
     const stopName = (id) => sightOf(id).name
     panelContent(
@@ -487,13 +555,14 @@ function mount(root, city, media) {
     '">' +
     (saved.has(place.id) ? 'Вилучити з обраного ♥' : 'Додати до обраного ♡') +
     '</button>'
-  function placeRow(place) {
+  function placeRow(place, position = 0) {
     return (
       '<button class="placeResult" data-place="' +
       place.id +
       '"><img alt="" width="60" height="60" src="' +
       media[place.thumbnail] +
       '"><span><small>' +
+      (position ? String(position).padStart(2, '0') + ' · ' : '') +
       place.category +
       (saved.has(place.id) ? ' · ♥' : '') +
       '</small>' +
@@ -533,7 +602,7 @@ function mount(root, city, media) {
         : category === 'saved' && !saved.size
           ? 'Тут з’являться місця, які ви позначите сердечком.'
           : 'Нічого не знайдено. Спробуйте іншу назву.'
-      $('#results').innerHTML = matches.map(placeRow).join('')
+      $('#results').innerHTML = matches.map((p) => placeRow(p)).join('')
       $('#applyFilter').disabled = !matches.length
       $('#clearFilter').hidden = !category && !input.value
     }
@@ -551,8 +620,7 @@ function mount(root, city, media) {
     }
     $('#applyFilter').onclick = () => {
       filter = { search: input.value, category }
-      mapController.filter(matchingPlaces(sights, filter.search, category, saved))
-      panel.close()
+      onMap(() => mapController.filter(matchingPlaces(sights, filter.search, category, saved)))
     }
     refresh()
   }
@@ -594,13 +662,15 @@ function mount(root, city, media) {
         goto(0, 'Початок') +
           more('history', 'Історія альтанки') +
           goto(0.69, 'Оглянути альтанку в 3D') +
-          goto(1, 'Карта Іванової гори') +
+          goto(1, 'Карта Полтави') +
+          more('places', 'Усі місця') +
+          more('tours', 'Маршрути й поїздки') +
           more('estate', 'Музей-садиба Котляревського') +
           goto(end, 'Оглянути садибу в 3D') +
           more('city', 'Про подорож') +
           sights
             .filter((place) => saved.has(place.id))
-            .map(placeRow)
+            .map((p) => placeRow(p))
             .join('') +
           more('credits', 'Автори та джерела'),
       )
@@ -624,11 +694,13 @@ function mount(root, city, media) {
       )
     } else if (key === 'places') {
       showPlaces()
+    } else if (key === 'itinerary' && currentTour) {
+      showItinerary(currentTour)
     } else if (key === 'tours') {
       showTours()
     } else if (key === 'walk') {
       panelContent(
-        'ВІРТУАЛЬНА ПРОГУЛЯНКА · ' + mapController.distance,
+        'ВІРТУАЛЬНА ПРОГУЛЯНКА' + (mapController ? ' · ' + mapController.distance : ''),
         'Від альтанки до садиби',
         figure('gate') +
           '<p>Пройдіть поглядом за лінією від оглядового майданчика через Соборний майдан. За поворотом біля скверу видно дерев’яну браму садиби.</p>' +
@@ -708,6 +780,7 @@ function mount(root, city, media) {
           '</p>' +
           (key === 'estate' ? estateFacts : facts) +
           savedButton(item) +
+          routeBack(item) +
           (key === 'estate'
             ? more('compare', 'Садиба тоді й тепер') + more('history', 'Біла альтанка')
             : goto(0.69, fromMap ? 'Повернутися до альтанки' : 'Роздивитися деталі')) +
@@ -721,6 +794,10 @@ function mount(root, city, media) {
     fromMap = false
     focusId?.()
     const t = focus.t
+    if (!t) {
+      schedule()
+      return
+    }
     focusId = animate(550, (a) => {
       focus.t = t * (1 - a)
       schedule()
@@ -733,6 +810,7 @@ function mount(root, city, media) {
     if (btn.dataset.panel) show(btn.dataset.panel)
     if (btn.dataset.place) openPlace(sightOf(btn.dataset.place))
     if (btn.dataset.focus) onMap(() => mapController.focus(sightOf(btn.dataset.focus)))
+    if (btn.hasAttribute('data-end-tour')) onMap(() => mapController.overview())
     if (btn.dataset.tour) {
       const tour = guide.routes.find((item) => item.id === btn.dataset.tour)
       onMap(() => mapController.showTour(tour))
@@ -768,7 +846,7 @@ function mount(root, city, media) {
         filter = { search: '', category: '' }
         visible = sights
       }
-      mapController.filter(visible)
+      mapController?.filter(visible)
     }
     let label = saved.has(place.id) ? 'Додано до обраного' : 'Вилучено з обраного'
     try {
@@ -827,6 +905,7 @@ function mount(root, city, media) {
     moveId?.()
     focusId?.()
     cancelAnimationFrame(raf)
+    destroyed = true
     mapController?.dispose()
     render.dispose()
     clearTimeout(toastId)

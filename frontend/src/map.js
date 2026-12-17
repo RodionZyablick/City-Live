@@ -1,4 +1,5 @@
 import { world, clamp } from './engine.js'
+import { groupMarkers } from './markers.js'
 import { traceWalk } from './walk.js'
 import district from '../../content/poltava/ivanova-hora.json'
 import overview from '../../content/poltava/city-map.json'
@@ -24,7 +25,7 @@ const cityColors = {
 }
 const cityLayers = Object.keys(cityColors)
 const lineKinds = new Set(['road', 'path', 'river'])
-const minLevel = 11.5
+const minLevel = 10
 // Let the view move half a city past the data, so points can sit clear of the controls.
 const roam = (([west, south, east, north]) => {
   const [x, y] = [(east - west) / 2, (north - south) / 2]
@@ -179,7 +180,7 @@ function unworld([x, y], z) {
 }
 
 // spots: every place with lon/lat, the two 3D scenes first. select(i) opens spots[i].
-export function createMap(root, city, spots, select) {
+export function createMap(root, city, spots, { select, group, change }) {
   const get = (selector) => root.querySelector(selector)
   const flat = get('#plan')
   const container = get('#tiles')
@@ -190,8 +191,9 @@ export function createMap(root, city, spots, select) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const center = walk.center.slice()
   const distance = '≈' + Math.round(walk.meters / 5) * 5 + ' м'
-  get('#walk small').textContent = 'Прогулянка · ' + distance
-  get('#walk strong').textContent = city.walk.destination
+  const indices = spots.map((_, i) => i)
+  let selected = indices
+  const clusters = []
   const pins = spots.map((place, i) => {
     const pin = document.createElement('button')
     pin.className = 'pin'
@@ -204,6 +206,16 @@ export function createMap(root, city, spots, select) {
     root.append(pin)
     return pin
   })
+  function clusterButton(index) {
+    if (!clusters[index]) {
+      const button = document.createElement('button')
+      button.className = 'cluster'
+      button.onclick = () => group(button.dataset.members.split(',').map(Number))
+      clusters.push(button)
+      root.append(button)
+    }
+    return clusters[index]
+  }
   const widths = []
   const label = get('#mapLabel span')
   const route = get('#route')
@@ -220,27 +232,51 @@ export function createMap(root, city, spots, select) {
     const points = places.map(project)
     const margin = Math.min(root.clientWidth * 0.175, 82.5) + 6
     const shown = []
-    // Over the whole city the names would cover each other: show them on hover or focus only.
     const far = level < (map ? 14.5 : 15.5)
     root.classList.toggle('far', far)
+    const inView = selected.filter((i) => {
+      const [x, y] = points[i]
+      return x >= 0 && y >= 0 && x <= root.clientWidth && y <= root.clientHeight
+    })
+    const groups = groupMarkers(points, inView)
+    const single = new Set()
+    let count = 0
+    for (const { x, y, members } of groups) {
+      if (members.length === 1) {
+        single.add(members[0])
+        continue
+      }
+      const button = clusterButton(count++)
+      button.hidden = false
+      position(button, [x, y])
+      if (button.dataset.members !== members.join(',')) {
+        button.dataset.members = members.join(',')
+        button.textContent = members.length
+        button.setAttribute(
+          'aria-label',
+          'Місць поруч · ' + members.length + '. ' + members.map((i) => spots[i].name).join(', '),
+        )
+      }
+    }
+    for (let i = count; i < clusters.length; i++) clusters[i].hidden = true
     pins.forEach((pin, i) => {
+      pin.hidden = !single.has(i)
+      if (pin.hidden) return
       const [x, y] = points[i]
       position(pin, points[i])
-      pin.style.setProperty(
-        '--nudge',
-        clamp(clamp(x, margin, root.clientWidth - margin) - x, -30, 30) + 'px',
-      )
-      if (pin.hidden) return
-      // Show a name only where it does not run into a name already shown.
+      const nudge = clamp(clamp(x, margin, root.clientWidth - margin) - x, -80, 80)
+      pin.style.setProperty('--nudge', nudge + 'px')
       widths[i] = pin.lastChild.offsetWidth || widths[i] || 120
       const half = widths[i] / 2 + 6
       const quiet =
         far ||
+        groups.some((g) => Math.abs(g.x - x - nudge) < half + 20 && g.y > y + 6 && g.y < y + 90) ||
         shown.some(
-          (other) => Math.abs(other.x - x) < half + other.half && Math.abs(other.y - y) < 46,
+          (other) =>
+            Math.abs(other.x - x - nudge) < half + other.half && Math.abs(other.y - y) < 46,
         )
       pin.classList.toggle('quiet', quiet)
-      if (!quiet) shown.push({ x, y, half })
+      if (!quiet) shown.push({ x: x + nudge, y, half })
     })
     const trail = walk.points.map(project)
     hillPaths.forEach((el) => el.setAttribute('d', pathOf(trail)))
@@ -292,6 +328,10 @@ export function createMap(root, city, spots, select) {
       if (r.right - r.left > r.bottom - r.top) area.bottom = Math.min(area.bottom, r.top - 40)
       else area.right = Math.min(area.right, r.left - 30)
     }
+    if (area.bottom < area.top + 55) {
+      area.top = Math.min(area.top, root.clientHeight * 0.36)
+      area.bottom = Math.max(area.bottom, root.clientHeight * 0.61)
+    }
     return area
   }
   // Fit points into the free part of the map. The opening view keeps its tuned proportions.
@@ -318,7 +358,7 @@ export function createMap(root, city, spots, select) {
       (area.right - area.left) / 2 / halfWidth,
       (area.bottom - area.top) / 2 / halfHeight,
     )
-    zoom = clamp(17 + Math.log2(fit), minLevel, highest)
+    zoom = clamp(17 + Math.log2(Math.max(0.001, fit)), minLevel, highest)
     // Move the view so the points sit in the middle of the free area.
     const shift = 2 ** (17 - zoom)
     middle[0] -= ((area.left + area.right) / 2 - root.clientWidth / 2) * shift
@@ -326,7 +366,7 @@ export function createMap(root, city, spots, select) {
     center.splice(0, 2, ...unworld(middle, 17))
     if (map) {
       map.resize()
-      map.jumpTo({ center, zoom: zoom - 1, bearing: 0 })
+      map.jumpTo({ center, zoom: zoom - 1, bearing: 0, pitch: safe ? 42 : 0 })
     }
     redraw()
   }
@@ -334,23 +374,31 @@ export function createMap(root, city, spots, select) {
   function reset() {
     if (target) frame(...target)
   }
+  function choose(items, title, next = null, mode = 'city') {
+    selected = items
+    tour = next
+    label.textContent = title
+    route.classList.toggle('touring', !!tour)
+    route.classList.toggle('filtered', mode !== 'hill' && !tour)
+    pins.forEach((pin, i) => {
+      const number = String(1 + (tour ? selected.indexOf(i) : i)).padStart(2, '0')
+      pin.firstChild.textContent = number
+      pin.setAttribute('aria-label', number + ' ' + spots[i].name)
+    })
+    change(tour, mode, distance)
+  }
   function home() {
-    showTour(null)
-    if (pins.every((pin) => !pin.hidden)) label.textContent = city.walk.name
+    choose(indices, city.walk.name, null, 'hill')
     frame(hill, 19.25, [0.37, 0.153])
   }
   function showTour(next) {
-    tour = next
-    const stops = new Set(next?.stops ?? [])
-    pins.forEach((pin, i) => pin.classList.toggle('dim', !!next && !stops.has(spots[i].id)))
-    route.classList.toggle('touring', !!next)
-    if (next) {
-      // A walk replaces any search filter, so all of its stops are on the map.
-      pins.forEach((pin) => (pin.hidden = false))
-      route.classList.remove('filtered')
-      label.textContent = next.name
-      frame(next.line, 18.5)
-    }
+    const members = next.stops.map((id) => spots.findIndex((spot) => spot.id === id))
+    choose(members, next.name, next, 'route')
+    frame([...next.line, ...members.map((i) => places[i])], 18.5)
+  }
+  function overview() {
+    choose(indices, 'Уся Полтава')
+    frame(places, 17)
   }
   function zoomBy(step) {
     if (map) {
@@ -360,17 +408,8 @@ export function createMap(root, city, spots, select) {
       redraw()
     }
   }
-  get('#center').onclick = () => {
-    filter(spots)
-    home()
-  }
-  get('#overview').onclick = () => {
-    if (!tour && pins.every((pin) => !pin.hidden)) label.textContent = 'Уся Полтава'
-    frame(
-      places.filter((_, i) => !pins[i].hidden),
-      17,
-    )
-  }
+  get('#center').onclick = home
+  get('#overview').onclick = overview
   get('#zoomIn').onclick = () => zoomBy(1)
   get('#zoomOut').onclick = () => zoomBy(-1)
   flat.onpointerdown = (e) => {
@@ -397,7 +436,7 @@ export function createMap(root, city, spots, select) {
       map = candidate
       pendingMap = null
       map.resize()
-      map.jumpTo({ center, zoom: zoom - 1 })
+      map.jumpTo({ center, zoom: zoom - 1, pitch: target[2] ? 42 : 0 })
       flat.hidden = true
       mode.hidden = false
       map.on('move', redraw)
@@ -406,38 +445,44 @@ export function createMap(root, city, spots, select) {
         if (!tilted) map.setLayoutProperty('roofs', 'visibility', 'visible')
         map.easeTo({ pitch: tilted ? 0 : 42, bearing: 0, duration: motion.matches ? 0 : 550 })
       }
-      map.on('pitchend', () => {
+      function updateMode() {
         const tilted = map.getPitch() > 10
         map.setLayoutProperty('roofs', 'visibility', tilted ? 'visible' : 'none')
         mode.textContent = tilted ? '2D' : '3D'
-      })
-      redraw()
+      }
+      map.on('pitchend', updateMode)
+      updateMode()
+      reset()
     })
   }
   if (document.querySelector('#model').getContext('webgl2')) {
     loadMap().catch((error) => console.warn('MapLibre unavailable', error.message))
   }
   function filter(visible) {
-    showTour(null)
-    pins.forEach((pin, i) => (pin.hidden = !visible.includes(spots[i])))
-    const all = visible.length === pins.length
-    route.classList.toggle('filtered', !all)
-    label.textContent = all ? city.walk.name : 'На карті · ' + visible.length + ' з ' + pins.length
-    if (all) home()
-    else if (visible.length)
-      frame(
-        visible.map((p) => [Number(p.lon), Number(p.lat)]),
-        17.5,
-      )
+    if (!visible.length || visible.length === spots.length) return overview()
+    const members = visible.map((spot) => spots.indexOf(spot))
+    choose(members, 'На карті · ' + members.length + ' з ' + pins.length, null, 'filter')
+    frame(
+      members.map((i) => places[i]),
+      17.5,
+    )
   }
   return {
     distance,
     filter,
     reset,
     showTour,
+    overview,
+    home,
+    zoomGroup(members) {
+      frame(
+        members.map((i) => places[i]),
+        20,
+      )
+    },
     focus(spot) {
-      filter(spots)
-      frame([[Number(spot.lon), Number(spot.lat)]], 17.5)
+      choose(indices, spot.name)
+      frame([[Number(spot.lon), Number(spot.lat)]], 18.5)
     },
     dispose() {
       disposed = true

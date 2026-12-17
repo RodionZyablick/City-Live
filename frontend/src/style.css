@@ -20,6 +20,7 @@ body {
   height: 100vh;
   height: 100dvh;
   overflow: auto;
+  overflow-anchor: none;
   scrollbar-width: none;
   overscroll-behavior: contain;
   outline: none;
@@ -474,7 +475,8 @@ h2 {
   cursor: grabbing;
 }
 .spot,
-.pin {
+.pin,
+.cluster {
   position: absolute;
   translate: -50% -50%;
   pointer-events: auto;
@@ -539,17 +541,24 @@ h2 {
 #map:after {
   z-index: 1;
 }
-#map > *:not(#tiles, #plan) {
+#map > *:not(#tiles, #plan, #walk, #mapButtons, #mapLabel, #osm) {
   z-index: 2;
+}
+#map #walk,
+#map #mapLabel,
+#map #osm,
+#map #mapButtons {
+  z-index: 4;
 }
 #mapButtons #perspective {
   font-size: 14px;
   font-weight: 700;
 }
 #map.far .pin {
-  width: 30px;
-  height: 30px;
-  min-height: 30px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
   font-size: 11px;
   box-shadow: 0 0 0 4px #fff7;
 }
@@ -559,8 +568,28 @@ h2 {
 .pin[data-green] {
   background: #3d6b4a;
 }
-.pin.dim {
-  opacity: 0.4;
+.cluster {
+  width: 40px;
+  height: 40px;
+  background: var(--pine);
+  font-weight: 700;
+  box-shadow:
+    0 0 0 3px #163b3340,
+    0 4px 10px #15342e33;
+}
+.cluster:after {
+  content: '+';
+  position: absolute;
+  right: -4px;
+  top: -5px;
+  font:
+    700 13px/16px 'Manrope Variable',
+    Arial,
+    sans-serif;
+  width: 16px;
+  border-radius: 50%;
+  color: var(--pine);
+  background: #ffdfa0;
 }
 .pin.quiet span {
   display: none;
@@ -590,7 +619,7 @@ h2 {
 #route.touring .border,
 #route.touring .trail,
 #route.touring circle {
-  opacity: 0.25;
+  display: none;
 }
 #route .tourBorder {
   stroke: var(--milk);
@@ -659,6 +688,18 @@ h2 {
   top: max(74px, 14%);
   border-radius: 28px;
   padding: 0 16px;
+}
+#mapLabel {
+  max-width: calc(100% - var(--pad) * 2);
+}
+#mapLabel span,
+#walk strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#walk > span {
+  min-width: 0;
 }
 #mapLabel i svg {
   width: 17px;
@@ -996,7 +1037,13 @@ dialog.wide {
     margin-block: 0.06em 0.1em;
   }
   #shade {
-    background: linear-gradient(#071c2c97, transparent 22%, transparent 32%, #1322228c 54%, #081d1ccf);
+    background: linear-gradient(
+      #071c2c97,
+      transparent 22%,
+      transparent 32%,
+      #1322228c 54%,
+      #081d1ccf
+    );
   }
   #caption {
     top: 14%;
@@ -1239,6 +1286,9 @@ dialog.wide {
   }
 }
 @media (max-height: 690px) and (max-aspect-ratio: 94/100) {
+  #mapLabel {
+    max-width: calc(100% - 2 * var(--pad) - 52px);
+  }
   #walk {
     bottom: 15%;
     left: var(--pad);
