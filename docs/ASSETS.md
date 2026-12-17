@@ -48,6 +48,19 @@
 | `dendropark-1440.webp` | [Ставок у дендропарку серед густих дерев і верб](<https://commons.wikimedia.org/wiki/File:Poltava_Dendropark_2018_(05).jpg>) | Batsv | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `vorskla-1440.webp` | [Піщаний пляж на Ворсклі, вдалині на пагорбі — церква](<https://commons.wikimedia.org/wiki/File:Vorskla_Poltava.JPG>) | Paffka | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 
+## Фотографии следующих остановок
+
+Оригиналы на Wikimedia Commons. Все восемь адаптаций уменьшены и перекодированы в WebP. Лицензия оригиналов и адаптаций — [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Описания и имена файлов сохранены в [каталоге](../content/poltava/detail-photos.json).
+
+- [bowl-1080.webp](https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D0%BC'%D1%8F%D1%82%D0%BD%D0%B8%D0%B9_%D0%B7%D0%BD%D0%B0%D0%BA_%D0%BF%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%81%D1%8C%D0%BA%D1%96%D0%B9_%D0%B3%D0%B0%D0%BB%D1%83%D1%88%D1%86%D1%96.jpg) — Бондар Володимир.
+- [supper-850.webp](https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D0%BC'%D1%8F%D1%82%D0%BD%D0%B8%D0%B9_%D0%B7%D0%BD%D0%B0%D0%BA_%C2%AB%D0%93%D0%B0%D0%BB%D1%83%D1%88%D0%BA%D0%B8%C2%BB._%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D0%B0_01.jpg) — Мандрівниця.
+- [towers-1100.webp](https://commons.wikimedia.org/wiki/File:%D0%91%D1%83%D0%B4%D0%B8%D0%BD%D0%BE%D0%BA_%D0%B3%D1%83%D0%B1%D0%B5%D1%80%D0%BD%D1%81%D1%8C%D0%BA%D0%BE%D0%B3%D0%BE_%D0%B7%D0%B5%D0%BC%D1%81%D1%82%D0%B2%D0%B0_%D0%B2_%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D1%96_07.jpg) — Мандрівниця.
+- [windows-1152.webp](https://commons.wikimedia.org/wiki/File:Poltava_Constitution_Square_2_Former_District_Council_04_Details_%28YDS_6340%29.jpg) — Nataliya Shestakova.
+- [crest-900.webp](https://commons.wikimedia.org/wiki/File:%D0%91%D1%83%D0%B4%D0%B8%D0%BD%D0%BE%D0%BA_%D0%B7%D0%B5%D0%BC%D1%81%D1%82%D0%B2%D0%B0._%D0%9F%D0%BE%D0%BB%D1%82%D0%B0%D0%B2%D0%B0_06.jpg) — Мандрівниця.
+- [round-1600.webp](https://commons.wikimedia.org/wiki/File:Kruhla_Square_-_Poltava_-_Aerial_view_-_3.jpg) — Максим Бондаревский.
+- [alleys-1152.webp](https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D1%80%D0%BF%D1%83%D1%81%D0%BD%D0%B8%D0%B9_%D0%BF%D0%B0%D1%80%D0%BA1.jpg) — Максим Бондаревский.
+- [eagle-1080.webp](https://commons.wikimedia.org/wiki/File:Glory_monument_-_Poltava_-_Aerial_view_-_26.tiff) — Максим Бондаревский.
+
 ## География и история
 
 - [История дома на Visit Poltava](https://www.visitpoltava.com/uk/news/view?id=161) и [управление культуры Полтавы](https://kultura-poltava.gov.ua/common/institutions/muzey---sadiba-ipkotlyarevskogo) — реконструкция, рисунок Шевченко, устройство комнат и адрес.

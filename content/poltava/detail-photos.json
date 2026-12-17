@@ -1,0 +1,66 @@
+{
+  "bowl": {
+    "local": "bowl-1080.webp",
+    "alt": "Миска, ложка і стіл із рушником на Соборному майдані",
+    "file": "Пам'ятний знак полтавській галушці.jpg",
+    "author": "Бондар Володимир",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "supper": {
+    "local": "supper-850.webp",
+    "alt": "Пам’ятний знак полтавській галушці ввечері",
+    "file": "Пам'ятний знак «Галушки». Полтава 01.jpg",
+    "author": "Мандрівниця",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "towers": {
+    "local": "towers-1100.webp",
+    "alt": "Вхід до музею між двома вежами",
+    "file": "Будинок губернського земства в Полтаві 07.jpg",
+    "author": "Мандрівниця",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "windows": {
+    "local": "windows-1152.webp",
+    "alt": "Вікна, орнамент і герби на фасаді земства",
+    "file": "Poltava Constitution Square 2 Former District Council 04 Details (YDS 6340).jpg",
+    "author": "Nataliya Shestakova",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "crest": {
+    "local": "crest-900.webp",
+    "alt": "Керамічний герб на цегляній стіні музею",
+    "file": "Будинок земства. Полтава 06.jpg",
+    "author": "Мандрівниця",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "round": {
+    "local": "round-1600.webp",
+    "alt": "Кругла площа та Корпусний сад з висоти",
+    "file": "Kruhla Square - Poltava - Aerial view - 3.jpg",
+    "author": "Максим Бондаревский",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "alleys": {
+    "local": "alleys-1152.webp",
+    "alt": "Алеї Корпусного саду сходяться до центральної колони",
+    "file": "Корпусний парк1.jpg",
+    "author": "Максим Бондаревский",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "eagle": {
+    "local": "eagle-1080.webp",
+    "alt": "Позолочений орел на вершині колони й алея саду",
+    "file": "Glory monument - Poltava - Aerial view - 26.tiff",
+    "author": "Максим Бондаревский",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+}
