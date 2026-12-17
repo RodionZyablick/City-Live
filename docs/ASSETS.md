@@ -63,6 +63,10 @@
 
 ## География и история
 
+- [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Слой [detail.geojson.gz](../content/poltava/detail.geojson.gz) распространяется по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Скрипт](../scripts/export-detail.mjs) объединяет три выгрузки Overpass за 17 декабря 2026 года, округляет координаты до шести знаков, собирает внешние контуры и дворы, сохраняет украинские названия и адреса. В слое 17 459 объектов, включая 10 065 зданий, 2 020 дорожек и 304 остановки. Подробное покрытие зданий охватывает центр и север города. Высота известна у 73 зданий. В остальных случаях используются этажность или условная высота по типу здания.
+- Метки [Спасской церкви](https://www.openstreetmap.org/way/233093022) и [Успенского собора](https://www.openstreetmap.org/way/114182804) сверены с контурами зданий. Купола собора и силуэт [колокольни](https://www.openstreetmap.org/way/114182801) в `landmarks.js` стилизованы. Для собора использована фотография `uspensky-1440.webp` из каталога мест.
+- [Памятный знак полтавской галушке на Visit Poltava](https://visitpoltava.com/uk/historydata/view?id=33). Для третьей остановки использованы три фотографии из этого каталога — `halushka-1440.webp`, `bowl-1080.webp` и `supper-850.webp`. Геометрия и узор рушника приблизительны.
+
 - [История дома на Visit Poltava](https://www.visitpoltava.com/uk/news/view?id=161) и [управление культуры Полтавы](https://kultura-poltava.gov.ua/common/institutions/muzey---sadiba-ipkotlyarevskogo) — реконструкция, рисунок Шевченко, устройство комнат и адрес.
 - Маршрут идёт по отрезкам пешеходных дорожек OSM [979340973](https://www.openstreetmap.org/way/979340973), [165065108](https://www.openstreetmap.org/way/165065108), [131215785](https://www.openstreetmap.org/way/131215785) и [888205709](https://www.openstreetmap.org/way/888205709) до точки пересечения с оградой [1172868733](https://www.openstreetmap.org/node/1172868733). Эти отрезки входят в производную базу ODbL. Расстояние от края площадки около 175 м. Внутренний двор исключён. Виртуальная схема не учитывает закрытия проходов.
 

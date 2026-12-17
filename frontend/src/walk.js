@@ -12,6 +12,30 @@ export function measurePath(points) {
   return meters
 }
 
+export function walkTrack(points) {
+  const lengths = [0]
+  for (let i = 1; i < points.length; i++)
+    lengths.push(lengths[i - 1] + measurePath([points[i - 1], points[i]]))
+  const meters = lengths.at(-1)
+  return {
+    meters,
+    at(fraction) {
+      if (fraction <= 0 || !meters) return points[0]
+      if (fraction >= 1) return points.at(-1)
+      const d = fraction * meters
+      let lo = 0,
+        hi = lengths.length - 1
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1
+        if (lengths[mid] <= d) lo = mid
+        else hi = mid
+      }
+      const t = (d - lengths[lo]) / (lengths[hi] - lengths[lo])
+      return points[lo].map((v, j) => v + (points[hi][j] - v) * t)
+    },
+  }
+}
+
 export function traceWalk(district, segments) {
   const paths = new Map(
     district.features
@@ -42,7 +66,8 @@ const normalize = (s) => s.toLocaleLowerCase('uk-UA').replace(/['’ʼ]/g, '').t
 export function matchingPlaces(locations, search, category, saved) {
   const needle = normalize(search)
   return locations.filter((place) => {
-    if (category === 'saved' ? !saved.has(place.id) : category && category !== place.category) return false
+    if (category === 'saved' ? !saved.has(place.id) : category && category !== place.category)
+      return false
     return normalize(place.name + ' ' + place.category).includes(needle)
   })
 }

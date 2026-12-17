@@ -1,7 +1,25 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { matchingPlaces, measurePath, traceWalk } from '../frontend/src/walk.js'
+import { matchingPlaces, measurePath, traceWalk, walkTrack } from '../frontend/src/walk.js'
+
+test('the walking marker follows distance along the path, including repeated junctions', () => {
+  const track = walkTrack([
+    [0, 0],
+    [0, 1],
+    [0, 1],
+    [0, 4],
+  ])
+  assert.deepEqual(track.at(0), [0, 0])
+  assert.deepEqual(track.at(0.5), [0, 2])
+  assert.deepEqual(track.at(1), [0, 4])
+  for (const tour of data('places').routes) {
+    const line = walkTrack(tour.line)
+    assert.deepEqual(line.at(0), tour.line[0])
+    assert.deepEqual(line.at(1), tour.line.at(-1))
+    assert.ok(line.at(0.73).every(Number.isFinite))
+  }
+})
 
 const data = (name) =>
   JSON.parse(readFileSync(new URL('../content/poltava/' + name + '.json', import.meta.url)))
@@ -44,7 +62,9 @@ test('match Ukrainian names, categories and favourites independently', () => {
 
 test('every place, image and thumbnail has a usable local file and credit', () => {
   const inspect = (file) => {
-    const bytes = readFileSync(new URL('../frontend/public/media/poltava/images/' + file, import.meta.url))
+    const bytes = readFileSync(
+      new URL('../frontend/public/media/poltava/images/' + file, import.meta.url),
+    )
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', file)
   }
   for (const photo of Object.values(city.photos)) {

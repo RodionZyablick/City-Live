@@ -4,6 +4,31 @@ import { clamp, mix, smooth, viewCamera } from './engine.js'
 // Roughly 18.7 by 9.8 m from OSM way 101576227. The roof, doors, shutters and
 // supports are interpreted from the yard, end-wall and aerial photographs.
 const X = 9.35, Z = 4.9
+// Clip the sight line against the walls and the four pitched faces of the roof.
+export function behindHouse(eye, target) {
+  let near = 0,
+    far = 1
+  const planes = [
+    [1, 0, 0, X],
+    [-1, 0, 0, X],
+    [0, 0, 1, Z],
+    [0, 0, -1, Z],
+    [0, 1, 1, 8.7],
+    [0, 1, -1, 8.7],
+    [1, 1, 0, 13.2],
+    [-1, 1, 0, 13.2],
+  ]
+  for (const [x, y, z, limit] of planes) {
+    const side = ([a, b, c]) => a * x + b * y + c * z - limit
+    const start = side(eye),
+      end = side(target)
+    if (start >= 0 && end >= 0) return false
+    if (start > 0) near = Math.max(near, start / (start - end))
+    if (end > 0) far = Math.min(far, start / (start - end))
+    if (near >= far) return false
+  }
+  return true
+}
 const lime = pigment(0xfff8df,1)
 const plinth = pigment(0xd6ae7a,1)
 const timber = pigment(0x673d25,2)
@@ -218,10 +243,29 @@ export function estateGeometry(lite = false, parts = []) {
         const color=bloom[Math.floor(random()*bloom.length)]
         const tip=height+.18+random()*.46
         if(!lite)beam(point(x,height*.71,z),point(x+.046,tip,z),.026,.024,leaf[1])
-        bud(point(x+.044,tip,z),[.114,.112,.112],color)
-        if(!lite) {
-          bud(point(x+.115,tip-.134,z+.038),[.077,.078,.078],color)
-          bud(point(x-.045,tip-.212,z-.052),[.083,.076,.085],color)
+        if (lite) bud(point(x + 0.044, tip, z), [0.114, 0.112, 0.112], color)
+        else {
+          // Seven cupped petals face out from the wall, with a raised pollen centre.
+          const centre = point(x + 0.044, tip, z)
+          for (let i = 0; i < 7; i++) {
+            const a = (i * 2 * Math.PI) / 7 + height * 6
+            const petal = (r, angle, d) => {
+              const v = Math.sin(angle) * r
+              return point(
+                x + 0.044 + r * Math.cos(angle),
+                tip + v * 0.82 + d * 0.57,
+                z - v * 0.57 + d * 0.82,
+              )
+            }
+            const left = petal(0.091, a - 0.43, 0.024),
+              right = petal(0.091, a + 0.43, 0.024)
+            const high = petal(0.137, a, 0.055)
+            triangle(centre, left, high, color, 0.93)
+            triangle(centre, high, right, color)
+          }
+          bud(point(x + 0.044, tip + 0.018, z + 0.028), [0.049, 0.052, 0.045], bloom[1])
+          bud(point(x + 0.115, tip - 0.134, z + 0.038), [0.077, 0.078, 0.078], color)
+          bud(point(x - 0.045, tip - 0.212, z - 0.052), [0.083, 0.076, 0.085], color)
         }
       }
     }
@@ -296,7 +340,7 @@ const surface = `
   float gloss=pow(max(0.,dot(normalize(view+sun),N)),32.)*polish;
   vec3 emissive=vec3(0.);
   if(material==4.) emissive=night*vec3(1.,.61,.237)*(.89+.09*step(1.72,p.y));
-  if(material==1.) emissive+=night*vec3(.13,.062,.016)*exp(-pow((p.y-1.62)*1.19,2.));
+  if(material==1.) emissive+=night*vec3(.13,.062,.016)*exp(-pow(abs(p.y-1.62)*1.19,2.));
   pixel=vec4(surface*illumination+gloss*tint*shadow+emissive,1.);
 `
 
@@ -324,7 +368,7 @@ export function estatePose(t, drag, focus, w, h, reduced) {
     80.424 * cover * (1 - orbit) - (w > 740 ? 230 * focus.t : 0),
     159.644 * cover * (1 - orbit) - h * (w > 740 ? 0 : 0.24) * focus.t,
   ]
-  const lens = mix(816.658 * cover, Math.min(w * 1.085, h * 1.35), orbit)
+  const lens = mix(816.658 * cover, Math.min(w * 1.235, h * 1.35), orbit)
   return viewCamera(
     mix(yaw, focus.angle, focus.t),
     mix(clamp(tilt, 0.04, 1.43), focus.tilt ?? 0.14, focus.t),

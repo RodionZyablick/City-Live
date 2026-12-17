@@ -8,15 +8,18 @@ import {
   max,
   abs,
   lights,
+  blendLight,
   renderer,
   photoFrame,
   angle,
   PI,
 } from './engine.js'
 import { matchingPlaces } from './walk.js'
-import { estateModel, estatePose, estateYaw } from './estate.js'
+import { estateModel, estatePose, estateYaw, behindHouse } from './estate.js'
+import { halushkaModel, halushkaPose, halushkaYaw } from './halushka.js'
 import { journeyFrame, stops, end } from './journey.js'
 import guide from '../../content/poltava/places.json'
+import photos from '../../content/poltava/detail-photos.json'
 
 function mount(root, city, media) {
   const photoUrl = (key) => media[city.photos[key].file]
@@ -28,6 +31,9 @@ function mount(root, city, media) {
     left: 'M15.5 5 8.5 12l7 7',
     right: 'M8.5 5l7 7-7 7',
     map: 'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17M15 5v17',
+    layers: 'M2 7 12 2 22 7 12 12Z M2 12 12 17 22 12M2 17 12 22 22 17',
+    eye: 'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
+    ruler: 'M2 16 16 2 22 8 8 22Z M6 12l3 3M10 8l2 2M14 4l3 3',
     search: 'M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0M17 17l5 5',
     pin: 'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13z M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
     heart: 'M12 21 3.7 13C-2 6 7 0 12 6c5-6 14 0 8.3 7Z',
@@ -50,13 +56,14 @@ function mount(root, city, media) {
     panel = $('#panel'),
     photo = $('#photo'),
     facade = $('#facade'),
+    monument = $('#monument'),
     sky = $('#sky'),
     map = $('#map'),
     stage = $('#stage')
   const render = renderer($('#model'), schedule)
   const motion = matchMedia('(prefers-reduced-motion:reduce)')
   $('#walk img').src = media[city.locations[1].thumbnail]
-  const cameras = city.locations.map(() => ({ yaw: 0, tilt: 0, zoom: 1 }))
+  $('.track').style.height = (1 + 4 * end) * 100 + '%'
   let place,
     drag,
     spots,
@@ -80,12 +87,21 @@ function mount(root, city, media) {
   let focus = { t: 0, point: [0, 0, 0], angle: 0 },
     focusId,
     fromMap = false
-  // Every place on the map: the two 3D scenes first, then the sourced city guide.
+  let illumination = lights[time],
+    lightId,
+    cameraId,
+    detailIndex,
+    annotations = true
+  // Preserve the numbering of the original walk and the city guide.
   const sights = [
     ...city.locations,
     ...guide.places.map((item) => ({ ...item, thumbnail: item.photo.thumbnail })),
   ]
   const sightOf = (id) => sights.find((item) => item.id === id)
+  const sign = sightOf('halushka')
+  const scenes = [...city.locations, sign]
+  const cameras = scenes.map(() => ({ yaw: 0, tilt: 0, zoom: 1 }))
+  const details = { bowl: photos.bowl, supper: photos.supper, halushka: sign.photo }
   const saved = new Set()
   for (const place of sights) {
     try {
@@ -98,12 +114,16 @@ function mount(root, city, media) {
   let filter = { search: '', category: '' }
   const pointOf = (detail) => detail.point ?? column(detail.column, detail.y)
   function selectScene(id) {
-    if (place === city.locations[id]) return
-    place = city.locations[id]
+    if (place === scenes[id]) return
+    cameraId?.()
+    start = null
+    place = scenes[id]
     drag = cameras[id]
     focusId?.()
     focus = { t: 0, point: [0, 0, 0], angle: 0 }
     $('#frame').classList.toggle('estate', id === 1)
+    $('#frame').classList.toggle('halushka', id === 2)
+    $('#exploreEstate').dataset.to = id === 2 ? '2' : '1.5'
     $('#caption small').textContent = place.caption
     $('#caption h2').textContent = place.title
     stage.setAttribute('aria-label', place.title + ', інтерактивний 3D-ескіз')
@@ -132,6 +152,14 @@ function mount(root, city, media) {
     $('#garden').src = media['yard-960.webp'] ?? photoUrl('yard')
   }
 
+  function loadMonument() {
+    if (monument.hasAttribute('src')) return
+    monument.alt = sign.photo.alt
+    monument.onload = schedule
+    monument.src = media[sign.photo.local]
+    $('#square').src = media[photos.bowl.local]
+  }
+
   function visible(el, opacity) {
     el.style.visibility = opacity > 0.005 ? 'visible' : 'hidden'
     el.style.opacity = opacity
@@ -141,18 +169,22 @@ function mount(root, city, media) {
   function loadMap() {
     if (mapPromise) return
     mapPromise = import('./map.js')
-      .then(({ createMap }) => {
+      .then(async ({ createMap }) => {
         if (destroyed) return
-        mapController = createMap(map, city, sights, {
+        mapController = await createMap(map, city, sights, {
           select: (i) => openPlace(sights[i]),
           group: showGroup,
           change: updateWalk,
+          cancelled: () => destroyed,
         })
+        if (destroyed) return
+        if ($('#placeSearch')) $('#placeSearch').oninput()
         afterMap?.()
         afterMap = null
         schedule()
       })
-      .catch(() => {
+      .catch((error) => {
+        console.warn('Map initialization failed', error.message)
         mapPromise = null
         if (!destroyed) toast('Карта недоступна. Місця можна переглянути в меню.')
       })
@@ -161,19 +193,29 @@ function mount(root, city, media) {
   function update() {
     raf = 0
     if (!w || !h) return
-    p = clamp(trip.scrollTop / max(1, trip.scrollHeight - trip.clientHeight)) * end
+    if (h === trip.clientHeight && !panel.open)
+      p = clamp(trip.scrollTop / max(1, trip.scrollHeight - trip.clientHeight)) * end
     const frame = journeyFrame(p, motion.matches)
-    const { estate, progress: t, map: mapOpacity, active, fade } = frame
+    const { estate, halushka, progress: t, map: mapOpacity, active, fade } = frame
     index = frame.index
     interactive = active
     if (p > 0.75) loadEstate()
-    selectScene(estate ? 1 : 0)
-    const view = (estate ? estatePose : pose)(t, drag, focus, w, h, motion.matches)
+    if (p > 1.25) loadMonument()
+    selectScene(halushka ? 2 : estate ? 1 : 0)
+    const view = (halushka ? halushkaPose : estate ? estatePose : pose)(
+      t,
+      drag,
+      focus,
+      w,
+      h,
+      motion.matches,
+    )
+    const cover = monument.naturalWidth ? frame.monument : 0
     const hasPhoto = estate ? facadeReady : ready
-    if (mapOpacity < 1 && (!hasPhoto || fade > 0)) {
-      render.draw(view, lights[time], estate ? estateModel : undefined)
+    if (mapOpacity < 1 && cover < 1 && (halushka || !hasPhoto || fade > 0)) {
+      render.draw(view, illumination, halushka ? halushkaModel : estate ? estateModel : undefined)
     }
-    if (!estate) {
+    if (!estate && !halushka) {
       const crop = photoFrame(motion.matches ? 0 : t, w, h)
       photo.style.transform =
         'translate3d(' +
@@ -186,25 +228,41 @@ function mount(root, city, media) {
       const shift = motion.matches ? 0 : Math.sin(drag.yaw + smooth(0.35, 0.61, t)) * 3
       $('#horizon').style.transform = 'translate3d(' + shift + '%,0,0) scale(1.075)'
     }
-    visible(photo, !estate && ready ? 1 - fade : 0)
+    visible(photo, !estate && !halushka && ready ? 1 - fade : 0)
     visible(facade, estate && facadeReady ? 1 - fade : 0)
+    visible(monument, cover)
+    if (cover > 0)
+      monument.style.transform =
+        'scale(' + (motion.matches ? 1 : 1 + 0.075 * clamp((p - 1.51) / 0.3)) + ')'
     $('#shade').style.opacity = 1 - 0.12 * fade
     $('#frame').classList.toggle('explore', estate || fade > 0.8)
-    visible($('#hero'), estate ? 0 : 1 - smooth(0.02, 0.17, t))
-    visible($('#caption'), frame.caption)
-    $('#story').hidden = estate && !active
-    $('#exploreEstate').hidden = !estate || active
+    visible($('#hero'), estate || halushka ? 0 : 1 - smooth(0.02, 0.17, t))
+    visible(
+      $('#caption'),
+      panel.open && detailIndex !== undefined ? 0 : frame.caption * (1 - focus.t),
+    )
+    $('#story').hidden = (estate || halushka) && !active
+    $('#exploreEstate').hidden = !(estate || halushka) || active
     $('#compareEstate').hidden = !estate || !active
-    visible($('#tools'), active ? 1 : 0)
-    visible($('#spots'), active && !panel.open ? 1 : 0)
+    visible($('#tools'), active && !panel.open ? 1 : 0)
+    visible($('#spots'), active && annotations && !panel.open ? 1 - focus.t : 0)
     stage.style.pointerEvents = active ? 'auto' : 'none'
-    stage.setAttribute('aria-hidden', String(mapOpacity > 0.5 || (hasPhoto && fade < 0.5)))
-    if (active && !panel.open)
+    stage.setAttribute(
+      'aria-hidden',
+      String(mapOpacity > 0.5 || cover > 0.5 || (hasPhoto && fade < 0.5)),
+    )
+    if (active && annotations && !panel.open)
       spots.forEach((el, i) => {
         const [x, y, z] = view.project(pointOf(place.details[i]))
         el.style.left = x + 'px'
         el.style.top = y + 'px'
-        el.hidden = z < 0.3 || y < 60 || y > h - 68 || x < 18 || x > w - 18
+        el.hidden =
+          z < 0.3 ||
+          y < 60 ||
+          y > h - 68 ||
+          x < 18 ||
+          x > w - 18 ||
+          (estate && behindHouse(view.eye, pointOf(place.details[i])))
       })
 
     visible(map, mapOpacity)
@@ -213,6 +271,7 @@ function mount(root, city, media) {
     if (p > 0.6 && p < 1.2) loadMap()
     if (mapVisible !== mapOpacity > 0.9) {
       mapVisible = mapOpacity > 0.9
+      if (!mapVisible) mapController?.pause()
       map.classList.toggle('revealed', mapVisible)
       heart()
     }
@@ -225,19 +284,23 @@ function mount(root, city, media) {
     const label =
       index === 4
         ? 'До альтанки'
-        : active || back
-          ? 'До карти'
-          : estate
-            ? 'Оглянути в 3D'
-            : 'Гортайте вниз'
+        : index === 6
+          ? 'До галушки'
+          : active || back
+            ? 'До карти'
+            : estate || halushka
+              ? 'Оглянути в 3D'
+              : 'Гортайте вниз'
     $('#next span').textContent = label
     $('#next').setAttribute('aria-label', label)
     $('#format span').textContent =
       mapOpacity > 0.65
         ? 'Джерела'
-        : hasPhoto && fade < 0.5
-          ? '© ' + city.photos[estate ? 'house' : 'hero'].author
-          : '3D-ескіз'
+        : cover > 0.5
+          ? '© ' + sign.photo.author
+          : hasPhoto && fade < 0.5
+            ? '© ' + city.photos[estate ? 'house' : 'hero'].author
+            : '3D-ескіз'
   }
   function schedule() {
     if (!raf) raf = requestAnimationFrame(update)
@@ -248,9 +311,11 @@ function mount(root, city, media) {
     schedule()
   }
   function resize() {
+    const oldHeight = h
     w = trip.clientWidth
     h = trip.clientHeight
     if (!w || !h) return
+    if (oldHeight && oldHeight !== h) trip.scrollTop = (p / end) * (trip.scrollHeight - h)
     const d = min(devicePixelRatio || 1, 1.7, Math.sqrt(2600000 / (w * h)))
     render.canvas.width = Math.round(w * d)
     render.canvas.height = Math.round(h * d)
@@ -260,7 +325,14 @@ function mount(root, city, media) {
   const observer = new ResizeObserver(resize)
   observer.observe(trip)
   resize()
-  trip.onscroll = schedule
+  // Native dialog focus can scroll a sticky ancestor. Keep the underlying
+  // camera fixed while a detail is open, including after an orientation change.
+  trip.onscroll = () => {
+    if (panel.open) {
+      const top = (p / end) * (trip.scrollHeight - trip.clientHeight)
+      if (abs(trip.scrollTop - top) > 0.5) trip.scrollTop = top
+    } else schedule()
+  }
   trip.addEventListener('pointerdown', () => moveId?.())
   motion.addEventListener('change', schedule)
   function animate(ms, tick) {
@@ -278,11 +350,12 @@ function mount(root, city, media) {
     if (panel.open) panel.close()
     if (to === 1) loadMap()
     if (to > 1) loadEstate()
+    if (to > 1.5) loadMonument()
     moveId?.()
-    const start = trip.scrollTop
+    const start = trip.scrollTop / max(1, trip.scrollHeight - trip.clientHeight)
     moveId = animate(
       abs(to - p) > 0.45 ? 1450 : 800,
-      (a) => (trip.scrollTop = mix(start, (to / end) * (trip.scrollHeight - trip.clientHeight), a)),
+      (a) => (trip.scrollTop = mix(start, to / end, a) * (trip.scrollHeight - trip.clientHeight)),
     )
   }
   trip.onwheel = trip.ontouchstart = () => moveId?.()
@@ -296,18 +369,36 @@ function mount(root, city, media) {
     toastId = setTimeout(() => ($('#toast').textContent = ''), 2400)
   }
   function light() {
+    lightId?.()
+    const before = illumination
     time = (time + 1) % 4
+    lightId = animate(650, (a) => {
+      illumination = blendLight(before, lights[time], a)
+      schedule()
+    })
     paint()
   }
   $('#light').onclick = light
-  function reset() {
-    Object.assign(drag, { yaw: 0, tilt: 0, zoom: 1 })
+  $('#annotations').onclick = () => {
+    annotations = !annotations
+    $('#annotations').setAttribute('aria-pressed', String(annotations))
     schedule()
+  }
+  function glide(to, duration) {
+    cameraId?.()
+    const initial = { ...drag }
+    cameraId = animate(duration, (a) => {
+      for (const key in to) drag[key] = mix(initial[key], to[key], a)
+      schedule()
+    })
+  }
+  function reset() {
+    drag.yaw -= 2 * PI * Math.round(drag.yaw / (2 * PI))
+    glide({ yaw: 0, tilt: 0, zoom: 1 }, 540)
   }
   $('#reset').onclick = reset
   function zoom(f) {
-    drag.zoom = clamp(drag.zoom * f, 0.63, 1.75)
-    schedule()
+    glide({ zoom: clamp(drag.zoom * f, 0.63, 1.75) }, 260)
   }
   $('#closer').onclick = () => zoom(0.85)
   $('#farther').onclick = () => zoom(1 / 0.85)
@@ -319,40 +410,68 @@ function mount(root, city, media) {
       toast('Повноекранний режим недоступний у цьому вікні')
     }
   }
-  let start
+  let start, previous, velocity
   stage.onpointerdown = (e) => {
     moveId?.()
+    cameraId?.()
     stage.setPointerCapture(e.pointerId)
     start = [e.clientX, e.clientY, drag.yaw, drag.tilt]
+    previous = [e.timeStamp, drag.yaw]
+    velocity = 0
   }
   stage.onpointermove = (e) => {
     if (!start) return
     drag.yaw = start[2] - ((e.clientX - start[0]) * 5) / w
+    velocity = mix(velocity, (drag.yaw - previous[1]) / max(8, e.timeStamp - previous[0]), 0.6)
+    previous = [e.timeStamp, drag.yaw]
     if (e.pointerType !== 'touch')
       drag.tilt = clamp(start[3] + ((e.clientY - start[1]) * 3) / h, -0.22, 1.22)
     schedule()
   }
+  stage.onpointerup = (e) => {
+    if (!start || motion.matches || e.timeStamp - previous[0] > 85 || abs(velocity) < 0.0005) return
+    const from = drag.yaw,
+      delta = clamp(velocity * 105, -0.62, 0.62)
+    cameraId = animate(360, (a) => {
+      drag.yaw = from + delta * (1 - (1 - Math.sqrt(a)) ** 3)
+      schedule()
+    })
+  }
   stage.onlostpointercapture = () => (start = null)
-  trip.onkeydown = (e) => {
-    if (panel.open || e.target.tagName === 'INPUT') return
+  function keyboard(e) {
+    if (e.target.tagName === 'INPUT' || e.ctrlKey || e.altKey || e.metaKey) return
+    if (panel.open) {
+      if (detailIndex !== undefined && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault()
+        const count = place.details.length
+        detail((count + detailIndex + (e.key === 'ArrowLeft' ? -1 : 1)) % count)
+      }
+      return
+    }
+    if (mapVisible && e.key === 'Escape' && mapController?.dismiss()) e.preventDefault()
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
       const dir = e.key === 'ArrowLeft' ? -1 : 1
       if (interactive && !e.shiftKey) {
-        drag.yaw += dir * 0.23
-        schedule()
+        glide({ yaw: drag.yaw + dir * 0.23 }, 190)
       } else go(stops[clamp(index + dir, 0, stops.length - 1)])
     }
     if (interactive && ['+', '-'].includes(e.key)) zoom(e.key === '+' ? 0.85 : 1 / 0.85)
   }
+  window.addEventListener('keydown', keyboard)
   function panelContent(tag, title, body, wide = false) {
+    detailIndex = undefined
+    panel.classList.remove('detail')
     panel.classList.toggle('wide', wide)
     $('#article').innerHTML =
       '<div class="tag">' + tag + '</div><h3 id="panelTitle">' + title + '</h3>' + body
-    if (!panel.open) panel.showModal()
+    if (!panel.open) {
+      moveId?.()
+      panel.showModal()
+    }
     schedule()
     panel.scrollTop = 0
-    $('#close').focus()
+    $('#close').focus({ preventScroll: true })
   }
   const link = (url, title) =>
     '<a target="_blank" rel="noopener" href="' + url + '">' + title + ' ↗</a>'
@@ -384,6 +503,7 @@ function mount(root, city, media) {
   const facts = link(city.locations[0].url, 'Visit Poltava')
   const estateFacts =
     link(city.locations[1].url, 'Історія садиби') + link(city.locations[1].museum, 'Музей')
+  const signFacts = link(sign.url, 'Visit Poltava')
   function openPlace(place) {
     fromMap = mapVisible
     if (place.id === 'altanka' || place.id === 'estate')
@@ -403,7 +523,7 @@ function mount(root, city, media) {
         encodeURIComponent(photo.file.replaceAll(' ', '_')),
       '© ' + photo.author,
     ) + link(photo.licenseUrl, photo.license)
-  // The portable page carries only the small previews, so it shows those at their own size.
+  // Guide entries with only a small preview in the portable page keep their natural size.
   const sightFigure = (photo) =>
     '<figure' +
     (media[photo.local] ? '' : ' class="mini"') +
@@ -424,6 +544,7 @@ function mount(root, city, media) {
       item.category.toUpperCase() + ' · ' + item.area,
       item.name,
       sightFigure(item.photo) +
+        (item === sign ? action('data-to="2" class="primary"', 'Оглянути галушку в 3D') : '') +
         '<p class="resultCount">' +
         facts.join(' · ') +
         '</p><p>' +
@@ -431,6 +552,7 @@ function mount(root, city, media) {
         '</p>' +
         (item.check ? '<p class="resultCount">' + item.check + '</p>' : '') +
         item.sources.map((url) => link(url, 'Вікіпедія')).join('') +
+        (item === sign ? signFacts : '') +
         link('https://www.openstreetmap.org/' + item.osm, 'OpenStreetMap') +
         action('data-focus="' + item.id + '" class="primary"', 'Показати на карті') +
         savedButton(item) +
@@ -488,6 +610,7 @@ function mount(root, city, media) {
           .map((note) => '<p class="resultCount">' + note + '</p>')
           .join('') +
         action('data-tour="' + tour.id + '" class="primary"', 'Весь маршрут на карті') +
+        action('data-play="' + tour.id + '"', 'Пройти маршрут на карті') +
         more('tours', 'Вибрати інший маршрут') +
         action('data-end-tour', 'Завершити маршрут'),
     )
@@ -580,7 +703,7 @@ function mount(root, city, media) {
     panelContent(
       'ПОЛТАВА',
       'Місця на карті',
-      '<input type="search" id="placeSearch" aria-label="Назва місця" placeholder="Знайти місце…" />' +
+      '<input type="search" id="placeSearch" aria-label="Назва місця" placeholder="Місце, адреса чи зупинка…" />' +
         '<div id="categories" role="group" aria-label="Категорії">' +
         categories
           .map(([id, label]) => '<button data-category="' + id + '">' + label + '</button>')
@@ -591,6 +714,7 @@ function mount(root, city, media) {
         more('tours', 'Маршрути й поїздки'),
     )
     const input = $('#placeSearch')
+    loadMap()
     input.value = favourites ? '' : filter.search
     function refresh() {
       const matches = matchingPlaces(sights, input.value, category, saved)
@@ -603,10 +727,30 @@ function mount(root, city, media) {
           ? 'Тут з’являться місця, які ви позначите сердечком.'
           : 'Нічого не знайдено. Спробуйте іншу назву.'
       $('#results').innerHTML = matches.map((p) => placeRow(p)).join('')
+      const addresses = category ? [] : (mapController?.search(input.value) ?? [])
+      if (addresses.length) {
+        if (!matches.length) $('.resultCount').textContent = 'На карті Полтави'
+        for (const item of addresses) {
+          const button = document.createElement('button')
+          button.className = 'addressResult'
+          const type = document.createElement('small')
+          type.textContent = item.kind
+          button.append(type, item.title)
+          button.onclick = () => onMap(item.open)
+          $('#results').append(button)
+        }
+      }
+      $('#applyFilter').hidden = !matches.length && addresses.length > 0
       $('#applyFilter').disabled = !matches.length
       $('#clearFilter').hidden = !category && !input.value
     }
     input.oninput = refresh
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault()
+        $('#results button')?.click()
+      }
+    }
     all('[data-category]').forEach((el) => {
       el.onclick = () => {
         category = el.dataset.category
@@ -625,12 +769,15 @@ function mount(root, city, media) {
     refresh()
   }
   function detail(i) {
+    cameraId?.()
     const d = place.details[i]
     focusId?.()
     const initial = focus,
       aim = pointOf(d)
     const az = d.angle ?? -angle(d.column) * 0.85
-    const start = initial.t ? initial.angle : drag.yaw + (place.id === 'estate' ? estateYaw : 0.28)
+    const start = initial.t
+      ? initial.angle
+      : drag.yaw + (place === sign ? halushkaYaw : place.id === 'estate' ? estateYaw : 0.28)
     const dest = az + 2 * PI * Math.round((start - az) / (2 * PI))
     focusId = animate(720, (a) => {
       focus = {
@@ -645,14 +792,18 @@ function mount(root, city, media) {
     panelContent(
       '0' + (i + 1) + ' / ' + d.tag,
       d.title,
-      figure(d.photo) +
+      (place === sign ? sightFigure(details[d.photo]) : figure(d.photo)) +
         '<p>' +
         d.copy +
         '</p>' +
-        (place.id === 'estate' ? estateFacts : facts) +
+        (place === sign ? signFacts : place.id === 'estate' ? estateFacts : facts) +
         action('data-detail="' + ((i + 1) % place.details.length) + '"', 'Наступна деталь') +
-        goto(1, 'Показати на карті'),
+        (place === sign
+          ? action('data-focus="halushka"', 'Показати на карті')
+          : goto(1, 'Показати на карті')),
     )
+    detailIndex = i
+    panel.classList.add('detail')
   }
   function show(key) {
     if (key === 'guide') {
@@ -666,7 +817,9 @@ function mount(root, city, media) {
           more('places', 'Усі місця') +
           more('tours', 'Маршрути й поїздки') +
           more('estate', 'Музей-садиба Котляревського') +
-          goto(end, 'Оглянути садибу в 3D') +
+          goto(1.5, 'Оглянути садибу в 3D') +
+          goto(1.68, 'Пам’ятний знак галушці') +
+          goto(2, 'Оглянути галушку в 3D') +
           more('city', 'Про подорож') +
           sights
             .filter((place) => saved.has(place.id))
@@ -674,12 +827,14 @@ function mount(root, city, media) {
             .join('') +
           more('credits', 'Автори та джерела'),
       )
+    } else if (key === 'halushka') {
+      showSight(sign)
     } else if (key === 'credits') {
       const credits =
         Object.values(city.photos)
           .map((photo) => '<p>' + photo.alt + '<br>' + credit(photo) + licenseLink(photo) + '</p>')
           .join('') +
-        [...guide.places, ...guide.trips]
+        [...guide.places, ...guide.trips, { photo: photos.bowl }, { photo: photos.supper }]
           .map((item) => '<p>' + item.photo.alt + '<br>' + credited(item.photo) + '</p>')
           .join('')
       panelContent(
@@ -689,6 +844,8 @@ function mount(root, city, media) {
           '<p>Світлини з Wikimedia Commons. Змінено розмір, формат, кадрування й тонування. Для кожної адаптації діє ліцензія оригіналу.</p>' +
           facts +
           estateFacts +
+          signFacts +
+          '<p>Карта й адреси — © OpenStreetMap contributors, ODbL. Найбільше деталей у центрі та на півночі Полтави. Висоти зі знаком ≈ оцінено за поверховістю або типом будівлі. Архітектура на 3D-карті стилізована.</p>' +
           link('https://open-meteo.com/', 'Open-Meteo') +
           link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'),
       )
@@ -704,7 +861,8 @@ function mount(root, city, media) {
         'Від альтанки до садиби',
         figure('gate') +
           '<p>Пройдіть поглядом за лінією від оглядового майданчика через Соборний майдан. За поворотом біля скверу видно дерев’яну браму садиби.</p>' +
-          action('data-to="' + end + '" class="primary"', 'Оглянути садибу в 3D') +
+          action('data-to="1.5" class="primary"', 'Оглянути садибу в 3D') +
+          action('data-play="hill"', 'Пройти маршрут на карті') +
           more('estate', 'Історія садиби') +
           '<p class="resultCount">Відстань уздовж доріжок від краю майданчика до брами, без ділянки у дворі. Це схема віртуальної подорожі. Доступність проходу на місці не перевірено.</p>' +
           link('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors') +
@@ -761,9 +919,10 @@ function mount(root, city, media) {
         'УКРАЇНА',
         'Іванова гора',
         figure('hill') +
-          '<p>Від Білої альтанки пройдіть до садиби Івана Котляревського. Обертайте моделі пальцем, мишею чи стрілками. Натискайте на номери, щоб побачити деталі зблизька.</p><p>Обидва 3D-ескізи мають орієнтовні пропорції. На тлі — світлини Подолу та подвір’я музею. Освітлення змодельовано.</p>' +
+          '<p>Від Білої альтанки пройдіть до садиби Івана Котляревського та пам’ятника галушці. Обертайте моделі пальцем, мишею чи стрілками. Натискайте на номери, щоб побачити деталі зблизька.</p><p>Пропорції 3D-ескізів орієнтовні. Освітлення змодельовано.</p>' +
           goto(0.69, 'Оглянути альтанку') +
-          goto(end, 'Оглянути садибу в 3D') +
+          goto(1.5, 'Оглянути садибу в 3D') +
+          goto(2, 'Оглянути галушку в 3D') +
           more('credits', 'Автори та джерела'),
       )
     } else {
@@ -773,7 +932,7 @@ function mount(root, city, media) {
         item.name,
         figure(item.photo) +
           (key === 'estate'
-            ? action('data-to="' + end + '" class="primary"', 'Оглянути садибу в 3D')
+            ? action('data-to="1.5" class="primary"', 'Оглянути садибу в 3D')
             : '') +
           '<p>' +
           item.copy +
@@ -791,6 +950,7 @@ function mount(root, city, media) {
   }
   $('#close').onclick = () => panel.close()
   panel.onclose = () => {
+    detailIndex = undefined
     fromMap = false
     focusId?.()
     const t = focus.t
@@ -811,6 +971,8 @@ function mount(root, city, media) {
     if (btn.dataset.place) openPlace(sightOf(btn.dataset.place))
     if (btn.dataset.focus) onMap(() => mapController.focus(sightOf(btn.dataset.focus)))
     if (btn.hasAttribute('data-end-tour')) onMap(() => mapController.overview())
+    if (btn.dataset.play)
+      onMap(() => mapController.play(guide.routes.find((item) => item.id === btn.dataset.play)))
     if (btn.dataset.tour) {
       const tour = guide.routes.find((item) => item.id === btn.dataset.tour)
       onMap(() => mapController.showTour(tour))
@@ -912,6 +1074,9 @@ function mount(root, city, media) {
     clearInterval(timer)
     controller.abort()
     window.removeEventListener('online', loadWeather)
+    window.removeEventListener('keydown', keyboard)
+    lightId?.()
+    cameraId?.()
     motion.removeEventListener('change', schedule)
   }
 }

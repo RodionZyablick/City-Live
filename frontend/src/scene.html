@@ -4,19 +4,27 @@
       <div id="sky" data-time="2">
         <img id="horizon" alt="" />
         <img id="garden" alt="" />
-        <div class="sunlight"></div>
+        <img id="square" alt="" />
+        <div class="sunlight" data-time="0"></div>
+        <div class="sunlight" data-time="1"></div>
+        <div class="sunlight" data-time="2"></div>
+        <div class="sunlight" data-time="3"></div>
       </div>
       <div id="stage" role="img">
         <canvas id="model"></canvas>
       </div>
       <img id="photo" fetchpriority="high" alt="" />
       <img id="facade" alt="" />
+      <img id="monument" alt="" />
       <div id="shade"></div>
       <header>
         <button class="brand" data-to="0" aria-label="CityLive">
           <svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true">
             <circle cx="22" cy="22" r="16" fill="none" stroke="currentColor" stroke-width="1.3" />
-            <path d="M22 0 25.4 18.6 44 22 25.4 25.4 22 44 18.6 25.4 0 22 18.6 18.6Z" fill="currentColor" />
+            <path
+              d="M22 0 25.4 18.6 44 22 25.4 25.4 22 44 18.6 25.4 0 22 18.6 18.6Z"
+              fill="currentColor"
+            />
             <path d="M11 11 22 18 33 11 26 22 33 33 22 26 11 33 18 22Z" fill="currentColor" />
             <circle cx="22" cy="22" r="3.2" fill="#163b33" />
           </svg>
@@ -47,16 +55,24 @@
         <small></small>
         <h2></h2>
         <button id="story">Історія місця <i data-icon="arrow"></i></button>
-        <button id="exploreEstate" data-to="1.5" hidden>Оглянути в 3D <i data-icon="arrow"></i></button>
-        <button id="compareEstate" data-panel="compare" hidden>Тоді й тепер <i data-icon="arrow"></i></button>
+        <button id="exploreEstate" data-to="1.5" hidden>
+          Оглянути в 3D <i data-icon="arrow"></i>
+        </button>
+        <button id="compareEstate" data-panel="compare" hidden>
+          Тоді й тепер <i data-icon="arrow"></i>
+        </button>
       </div>
       <div id="spots"></div>
       <div id="tools">
         <button id="light" title="Змінити освітлення">
           <i data-icon="sun"></i><span aria-live="polite">Захід</span>
         </button>
-        <button id="closer" title="Наблизити">+</button><button id="farther" title="Віддалити">−</button>
+        <button id="closer" title="Наблизити">+</button
+        ><button id="farther" title="Віддалити">−</button>
         <button id="reset" title="Вихідний ракурс">↺</button>
+        <button id="annotations" title="Позначки деталей" aria-pressed="true">
+          <i data-icon="eye"></i>
+        </button>
         <button id="full" title="На весь екран"><i data-icon="full"></i></button>
       </div>
       <div id="map">
@@ -67,7 +83,13 @@
           <path class="trail" pathLength="1"></path>
           <circle r="5.5"></circle>
           <path class="tourBorder"></path>
-          <path class="tour"></path>
+          <path class="tour" pathLength="1"></path>
+        </svg>
+        <svg id="survey" width="100%" height="100%" aria-hidden="true">
+          <circle id="walker" r="8" visibility="hidden"></circle>
+          <path id="highlight"></path>
+          <path id="rulerLine"></path>
+          <g></g>
         </svg>
         <div id="mapButtons">
           <button id="perspective" hidden title="Змінити перспективу">2D</button>
@@ -76,9 +98,53 @@
           <button id="overview" title="Уся Полтава"><i data-icon="map"></i></button>
           <button id="center" title="Іванова гора">↺</button>
         </div>
-        <button id="mapLabel" data-panel="places" aria-label="Знайти місце на карті">
-          <i data-icon="search"></i><span>Іванова гора</span><i data-icon="chevron"></i>
+        <div id="mapSearch">
+          <button id="mapLabel" data-panel="places" aria-label="Знайти місце на карті">
+            <i data-icon="search"></i><span>Іванова гора</span><i data-icon="chevron"></i>
+          </button>
+          <button
+            id="layers"
+            aria-label="Шари карти й вимірювання"
+            aria-expanded="false"
+            aria-controls="mapOptions"
+            title="Шари карти й вимірювання"
+          >
+            <i data-icon="layers"></i>
+          </button>
+          <div id="mapOptions" hidden>
+            <strong>Шари карти</strong>
+            <label><input type="checkbox" name="labels" checked />Підписи</label>
+            <label><input type="checkbox" name="buildings" checked />Будівлі</label>
+            <label><input type="checkbox" name="transport" checked />Зупинки</label>
+            <button id="measure"><i data-icon="ruler"></i>Виміряти відстань</button>
+          </div>
+        </div>
+        <button id="north" hidden title="Північ угорі" aria-label="Північ угорі">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+            <path fill="#ac462c" d="M13 1 19 15 13 12 7 15Z" />
+            <path fill="#26554b" d="M13 25 19 15 13 12 7 15Z" />
+          </svg>
         </button>
+        <div id="scale"></div>
+        <div id="mapInfo" hidden>
+          <div role="status"><small></small><strong></strong></div>
+          <div id="playback" hidden>
+            <button id="playPause" aria-label="Відтворити">▶</button>
+            <div>
+              <small></small
+              ><input type="range" min="0" max="1000" value="0" aria-label="Позиція на маршруті" />
+            </div>
+          </div>
+          <a
+            target="_blank"
+            rel="noopener"
+            title="OpenStreetMap"
+            aria-label="Відкрити в OpenStreetMap"
+            >↗</a
+          >
+          <button id="undo" title="Скасувати останню точку" hidden>↶</button>
+          <button id="hideInfo" title="Закрити">×</button>
+        </div>
         <button id="walk" data-panel="walk">
           <img alt="" width="66" height="66" />
           <span><small>Маршрут</small><strong></strong></span><i data-icon="arrow"></i>

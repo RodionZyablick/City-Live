@@ -25,9 +25,6 @@ body {
   overscroll-behavior: contain;
   outline: none;
 }
-.track {
-  height: 700%;
-}
 #frame {
   position: sticky;
   top: 0;
@@ -41,6 +38,7 @@ canvas,
 #stage,
 #sky,
 #photo,
+#monument,
 #facade,
 #shade,
 #map,
@@ -61,7 +59,8 @@ canvas,
   filter: saturate(0.95) sepia(0.1);
   will-change: transform, opacity;
 }
-#facade {
+#facade,
+#monument {
   opacity: 0;
   object-fit: cover;
 }
@@ -70,7 +69,8 @@ canvas,
   background: linear-gradient(#507291, #efb480 44%, #274332);
 }
 #horizon,
-#garden {
+#garden,
+#square {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -78,29 +78,34 @@ canvas,
   transition: filter 0.5s;
   opacity: 0.92;
 }
-#garden {
+#garden,
+#square {
   display: none;
   transform: scale(1.13);
   filter: blur(12px) brightness(0.83);
 }
-.estate #horizon {
+.estate #horizon,
+.halushka #horizon {
   display: none;
 }
-.estate #garden {
+.estate #garden,
+.halushka #square {
   display: block;
 }
-#sky[data-time='0'] #garden {
+#sky[data-time='0'] :is(#garden, #square) {
   filter: blur(12px) sepia(0.25) brightness(0.9);
 }
-#sky[data-time='1'] #garden {
+#sky[data-time='1'] :is(#garden, #square) {
   filter: blur(12px) saturate(1.1);
 }
-#sky[data-time='3'] #garden {
+#sky[data-time='3'] :is(#garden, #square) {
   filter: blur(12px) brightness(0.36) saturate(0.65);
 }
 .sunlight {
   position: absolute;
   inset: 0;
+  opacity: 0;
+  transition: opacity 0.65s;
   background:
     linear-gradient(#10375d44, transparent 32%, #ffb36120 47%, #2e241333 74%),
     radial-gradient(ellipse at 8% 28%, #fff3d1b0, #ffc46745 25%, transparent 60%);
@@ -109,20 +114,26 @@ canvas,
 #sky[data-time='0'] #horizon {
   filter: blur(2px) sepia(0.18) hue-rotate(-23deg);
 }
-#sky[data-time='0'] .sunlight {
+#sky[data-time='0'] .sunlight[data-time='0'],
+#sky[data-time='1'] .sunlight[data-time='1'],
+#sky[data-time='2'] .sunlight[data-time='2'],
+#sky[data-time='3'] .sunlight[data-time='3'] {
+  opacity: 1;
+}
+.sunlight[data-time='0'] {
   background: linear-gradient(#15285955, #ff929973 42%, #d3758733 68%, transparent);
 }
 #sky[data-time='1'] #horizon {
   filter: blur(1.5px) saturate(1.16) brightness(1.1);
 }
-#sky[data-time='1'] .sunlight {
+.sunlight[data-time='1'] {
   background: linear-gradient(#5790c0aa, transparent 40%);
   mix-blend-mode: multiply;
 }
 #sky[data-time='3'] #horizon {
   filter: blur(2px) brightness(0.34) saturate(0.6);
 }
-#sky[data-time='3'] .sunlight {
+.sunlight[data-time='3'] {
   background: linear-gradient(#051634, #1249776b 65%, #04172299);
   mix-blend-mode: normal;
 }
@@ -427,7 +438,8 @@ h2 {
 #caption button {
   font-size: 14px;
 }
-.estate #caption h2 {
+.estate #caption h2,
+.halushka #caption h2 {
   max-width: 8.5em;
   line-height: 1.07;
 }
@@ -494,13 +506,48 @@ h2 {
     500 13px 'Inter Variable',
     sans-serif;
 }
+.spot {
+  min-width: 30px;
+  min-height: 30px;
+  width: 30px;
+  height: 30px;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow:
+    0 0 0 4px #fff4,
+    0 2px 10px #142b2866;
+}
+.spot:before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+#annotations[aria-pressed='false'] {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+#annotations[aria-pressed='false'] i:after {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 1.5px;
+  background: currentColor;
+  rotate: -45deg;
+}
+dialog.detail::backdrop {
+  background: #09282124;
+}
+#frame:has(dialog.detail[open]) :is(header, footer) {
+  opacity: 0.25;
+  animation: none;
+}
 .spot:after {
   content: '';
   position: absolute;
   inset: -4px;
   border-radius: 50%;
   border: 1px solid white;
-  animation: ring 2.6s infinite;
+  animation: ring 2.4s ease-out 2;
 }
 @keyframes ring {
   to {
@@ -541,11 +588,14 @@ h2 {
 #map:after {
   z-index: 1;
 }
-#map > *:not(#tiles, #plan, #walk, #mapButtons, #mapLabel, #osm) {
+#map > :is(.pin, .cluster, #route, #survey) {
   z-index: 2;
 }
 #map #walk,
-#map #mapLabel,
+#map #mapSearch,
+#map #mapInfo,
+#map #north,
+#map #scale,
 #map #osm,
 #map #mapButtons {
   z-index: 4;
@@ -567,6 +617,16 @@ h2 {
 }
 .pin[data-green] {
   background: #3d6b4a;
+}
+.pin.raised:after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  background: #fff;
+  width: 2px;
+  height: var(--leader);
+  box-shadow: 0 1px 4px #44271770;
+  pointer-events: none;
 }
 .cluster {
   width: 40px;
@@ -593,6 +653,7 @@ h2 {
 }
 .pin.quiet span {
   display: none;
+  pointer-events: none;
 }
 .pin.quiet:hover,
 .pin.quiet:focus-visible {
@@ -685,12 +746,18 @@ h2 {
   background: var(--milk);
 }
 #mapLabel {
-  top: max(74px, 14%);
+  position: static;
   border-radius: 28px;
   padding: 0 16px;
+  min-width: 0;
 }
-#mapLabel {
-  max-width: calc(100% - var(--pad) * 2);
+#mapSearch {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  left: var(--pad);
+  top: max(74px, 14%);
+  max-width: calc(100% - var(--pad) * 2 - 52px);
 }
 #mapLabel span,
 #walk strong {
@@ -749,6 +816,264 @@ h2 {
   bottom: 1px;
   right: 0;
   font-size: 10px;
+}
+#layers,
+#north,
+#mapOptions,
+#mapInfo {
+  background: var(--milk);
+  color: var(--pine);
+  box-shadow: 0 5px 22px #14332f29;
+}
+#layers,
+#north {
+  border-radius: 50%;
+  width: 42px;
+  flex: none;
+}
+#layers[aria-expanded='true'],
+#measure {
+  background: var(--pine);
+  color: white;
+}
+#north {
+  position: absolute;
+  right: var(--pad);
+  top: max(74px, 14%);
+}
+#north svg {
+  filter: drop-shadow(0 1px 2px #1232);
+}
+#map #mapSearch:has(#layers[aria-expanded='true']) {
+  z-index: 6;
+}
+#mapOptions {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 0;
+  width: 224px;
+  padding: 16px;
+  border-radius: 18px;
+  font-size: 14px;
+  max-height: min(60dvh, 310px);
+  overflow: auto;
+  cursor: default;
+  animation: appear 0.26s both;
+}
+#mapOptions label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  min-height: 42px;
+  cursor: pointer;
+  border-bottom: 1px solid #163b3320;
+}
+#mapOptions input {
+  accent-color: var(--pine);
+  width: 17px;
+  height: 17px;
+}
+#measure {
+  width: 100%;
+  border-radius: 11px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+#mapInfo {
+  position: absolute;
+  bottom: 16%;
+  left: var(--pad);
+  display: flex;
+  align-items: center;
+  border-radius: 16px;
+  padding: 10px 9px 10px 18px;
+  max-width: min(390px, calc(100% - var(--pad) * 2));
+  gap: 4px;
+  cursor: default;
+  animation: appear 0.24s both;
+}
+#mapInfo small,
+#mapInfo strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#mapInfo small,
+.addressResult small {
+  color: var(--clay);
+  font-size: 11px;
+  font-weight: 700;
+}
+#mapInfo strong {
+  font:
+    600 17px 'Lora Variable',
+    serif;
+  margin-top: 3px;
+}
+#mapInfo a,
+#mapInfo button {
+  font-size: 22px;
+  min-width: 36px;
+  text-align: center;
+  text-decoration: none;
+}
+#mapInfo a:hover,
+#mapInfo button:hover,
+#layers:hover {
+  color: var(--clay);
+}
+#mapInfo:not([hidden]) ~ #walk {
+  visibility: hidden;
+}
+#map #survey {
+  z-index: 3;
+}
+#survey #walker {
+  fill: var(--pine);
+  stroke: white;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px #163b33);
+}
+#playback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#playback div {
+  display: grid;
+  gap: 2px;
+}
+#playback input {
+  width: min(44vw, 190px);
+  margin: 0;
+  accent-color: var(--pine);
+}
+#playback #playPause {
+  font-size: 16px;
+  border-radius: 50%;
+  background: var(--pine);
+  color: white;
+  min-height: 36px;
+}
+#mapInfo:has(#playback:not([hidden])) [role='status'] {
+  display: none;
+}
+@media (max-width: 365px) {
+  #mapLabel {
+    padding: 0 12px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  #mapLabel i:last-child {
+    margin-left: 0;
+  }
+}
+#scale {
+  position: absolute;
+  left: var(--pad);
+  bottom: 12%;
+  pointer-events: none;
+  border: solid white;
+  border-width: 0 2px 2px;
+  height: 7px;
+  font:
+    600 11px/0 'Inter Variable',
+    sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 4px #14332f,
+    0 0 2px #14332f;
+  filter: drop-shadow(0 1px 2px #14332f);
+  padding-bottom: 10px;
+}
+#survey {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: #ad462a;
+  stroke-width: 3px;
+  pointer-events: none;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px #fff);
+}
+#survey .area {
+  fill: #d2542a40;
+  fill-rule: evenodd;
+}
+#survey circle {
+  fill: white;
+}
+#rulerLine {
+  stroke-dasharray: 7 4;
+}
+#map.inspecting :is(.pin, .cluster) {
+  visibility: hidden;
+}
+#map.measuring :is(.pin, .cluster, #route) {
+  pointer-events: none;
+  opacity: 0.22;
+}
+#map.measuring canvas {
+  cursor: crosshair;
+}
+#results .addressResult {
+  display: block;
+  text-align: left;
+  font-weight: 700;
+}
+.addressResult small {
+  display: block;
+  margin-bottom: 3px;
+}
+#route.touring .tour {
+  stroke-dasharray: 1;
+  animation: trace 1.2s ease-out both;
+}
+@media (max-width: 740px) {
+  #north {
+    top: max(72px, 12%);
+  }
+  #mapInfo {
+    bottom: calc(15% + 72px);
+    left: 50%;
+    translate: -50% 0;
+    width: max-content;
+  }
+  #scale {
+    bottom: 4px;
+    left: 9px;
+  }
+}
+@media (max-height: 690px) and (max-aspect-ratio: 94/100) {
+  #mapInfo {
+    bottom: 15%;
+  }
+  #map #north {
+    display: none;
+  }
+}
+@media (max-height: 530px) {
+  #map #north {
+    display: none;
+  }
+  #mapInfo {
+    bottom: 19%;
+    left: var(--pad);
+    translate: 0;
+    max-width: 60vw;
+    padding: 4px 10px;
+  }
+  #mapInfo strong {
+    font-size: 14px;
+  }
+  #mapSearch {
+    max-width: 50vw;
+  }
+  #map #scale {
+    bottom: 4px;
+    left: 9px;
+  }
 }
 dialog {
   background: var(--milk);
@@ -1078,7 +1403,7 @@ dialog.wide {
   #walk i {
     margin-left: 4px;
   }
-  #mapLabel {
+  #mapSearch {
     top: max(72px, 12%);
   }
   #mapButtons {
@@ -1162,7 +1487,7 @@ dialog.wide {
   #walk small {
     font-size: 10px;
   }
-  #mapLabel {
+  #mapSearch {
     top: 55px;
   }
   #next span,
@@ -1286,7 +1611,7 @@ dialog.wide {
   }
 }
 @media (max-height: 690px) and (max-aspect-ratio: 94/100) {
-  #mapLabel {
+  #mapSearch {
     max-width: calc(100% - 2 * var(--pad) - 52px);
   }
   #walk {

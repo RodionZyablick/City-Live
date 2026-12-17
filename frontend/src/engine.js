@@ -272,6 +272,16 @@ function viewCamera(yaw, tilt, radius, target, w, h, shift = [0, 0], f = min(h *
   return { shift, front, right, up, eye, f, w, h, project }
 }
 
+export function blendLight(from, to, t) {
+  if (t >= 1) return to
+  const blend = (key) => from[key].map((x, i) => mix(x, to[key][i], t))
+  return {
+    sun: blend('sun'),
+    tint: blend('tint'),
+    shade: blend('shade'),
+    night: mix(from.night ?? 0, to.night ?? 0, t),
+  }
+}
 const lights = [
   {
     name: 'Світанок',
@@ -296,6 +306,7 @@ const lights = [
   },
   {
     name: 'Ніч',
+    night: 1,
     sky: ['#071c30', '#1e3c57', '#497384', '#234346', '#11282a'],
     sun: [-0.32, 0.7, -0.5],
     tint: [0.34, 0.45, 0.62],
@@ -511,7 +522,7 @@ function renderGL(canvas, gl, model, shadow, compact) {
       gl.uniform3fv(loc('lightUp'), cross(sun, right))
       gl.uniform3fv(loc('shade'), l.shade)
       gl.uniform3fv(loc('tint'), l.tint)
-      gl.uniform1f(loc('night'), l === lights[3] ? 1 : 0)
+      gl.uniform1f(loc('night'), l.night ?? 0)
       gl.bindTexture(gl.TEXTURE_2D, null)
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
       gl.viewport(0, 0, resolution, resolution)
@@ -547,7 +558,12 @@ function renderCPU(canvas, model) {
     faces = []
   for (let i = 0; i < mesh.length; i += stride * 6) {
     const read = (j) => Array.from(mesh.subarray(i + j, i + j + 3))
-    faces.push({ pts: [read(0), read(stride), read(stride * 2), read(stride * 5)], n: read(3), rgb: mul(read(6), mesh[i + 9]) })
+    const pts = [read(0), read(stride), read(stride * 2), read(stride * 5)]
+    const base = pts.every((p) => p[1] <= 0)
+    // The broad fan under the monument reaches the centre of the table.
+    // A depth sort by face centre alone paints its underside over the table.
+    if (model && pts.every((p) => p[1] < 0)) continue
+    faces.push({ pts, base, n: read(3), rgb: mul(read(6), mesh[i + 9]) })
   }
   return (v, l) => {
     c.setTransform(canvas.width / v.w, 0, 0, canvas.height / v.h, 0, 0)
@@ -557,7 +573,7 @@ function renderCPU(canvas, model) {
       face.q = face.pts.map(v.project)
       face.z = face.q.reduce((z, p) => z + p[2], 0)
     }
-    faces.sort((a, b) => b.z - a.z)
+    faces.sort((a, b) => b.base - a.base || b.z - a.z)
     c.lineWidth = 0.55
     for (const { q, n, rgb } of faces) {
       if (q.some((p) => p[2] < 0.2)) continue
@@ -661,7 +677,7 @@ function pose(progress, drag, focus, w, h, reduced) {
   const shiftY = (frame.y - h / 2) * (1 - orbit) - 0.027 * h * orbit * (1 - rise)
   const shift = w > 740 ? [shiftX - 230 * focus.t, shiftY] : [shiftX, shiftY - h * 0.22 * focus.t]
   // Interpolate apparent size to avoid a zoom bump during the dolly.
-  const lens = min(h * 0.984, w * 1.108)
+  const lens = min(h * 0.984, w * 1.24)
   const size = mix((1073 * frame.scale) / distance, lens / 21, orbit)
   const focal = mix(size * mix(distance, 21, orbit), lens, focus.t)
   return viewCamera(

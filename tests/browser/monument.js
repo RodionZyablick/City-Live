@@ -1,0 +1,57 @@
+async page=>{
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  page.setDefaultTimeout(12000)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  const click=s=>page.locator(s).first().click()
+  const snap=async name=>{await page.waitForTimeout(380);await page.screenshot({path:name+'.jpg',quality:92})}
+  const step=async n=>page.locator('.progress b',{hasText:'0'+n}).waitFor()
+  await page.setViewportSize({width:1360,height:820})
+  await click('#toMap')
+  await click('.pin[aria-label^="04"]')
+  await click('dialog [data-to="2"]')
+  await step(9)
+  await snap('sign')
+  await click('#prev')
+  await step(8)
+  await snap('sign-photo')
+  await click('#prev')
+  await step(7)
+  await click('#light')
+  await snap('house-night')
+  await click('#next')
+  await step(8)
+  await click('#exploreEstate')
+  await step(9)
+  await snap('sign-night')
+  await click('#light')
+  await page.setViewportSize({width:390,height:844})
+  await snap('sign-mobile')
+  for(let i=1;i<=3;i++){
+    await click('.spot:nth-child('+i+')')
+    await page.locator('#article figure img').evaluate(img=>img.decode())
+    await snap('sign-detail-'+i)
+    await click('#close')
+  }
+  await click('#next')
+  await step(5)
+  await click('#next')
+  await step(4)
+  await snap('altanka-phone')
+  await click('#menu')
+  await click('#article [data-to="2"]')
+  await page.setViewportSize({width:320,height:568})
+  await snap('sign-320')
+  await page.addInitScript(()=>{
+    const get=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(name,...args){return name==='webgl2'?null:get.call(this,name,...args)}
+  })
+  await page.reload()
+  await click('#menu')
+  await click('#article [data-to="2"]')
+  await step(9)
+  await snap('sign-canvas')
+  if(errors.length)throw Error(errors.join('\n'))
+  return '9 stages, monument details, reverse and Canvas passed'
+}

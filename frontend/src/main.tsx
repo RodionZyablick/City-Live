@@ -4,6 +4,7 @@ import markup from './scene.html?raw'
 import { mount } from './view.js'
 import city from '../../content/poltava/city.json'
 import guide from '../../content/poltava/places.json'
+import details from '../../content/poltava/detail-photos.json'
 import '@fontsource-variable/lora'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/inter'
@@ -20,6 +21,8 @@ const media = Object.fromEntries(
     'lilacs-1080.webp',
     'lilacs-1920.webp',
     'yard-960.webp',
+    details.bowl.local,
+    details.supper.local,
   ].map((file) => [file, import.meta.env.BASE_URL + 'media/poltava/images/' + file]),
 )
 

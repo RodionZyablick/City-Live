@@ -1,5 +1,6 @@
 import { Map, setWorkerUrl } from 'maplibre-gl'
 import workerSource from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw'
+export { addLandmarks } from './landmarks.js'
 
 // Supply a local worker so the same map runs in the portable HTML build.
 const worker = new Blob([workerSource], { type: 'text/javascript' })
@@ -12,6 +13,7 @@ export function createVectorMap(container, center, zoom, style, bounds, minZoom)
     center,
     zoom,
     style,
+    canvasContextAttributes: { antialias: true },
     pitch: 42,
     maxPitch: 60,
     minZoom,

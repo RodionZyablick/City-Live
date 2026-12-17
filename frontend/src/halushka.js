@@ -1,5 +1,6 @@
 import { meshBuilder, pigment, stride, seeded } from './mesh.js'
 import { revolve, roundMesh } from './solids.js'
+import { clamp, smooth, mix, viewCamera } from './engine.js'
 
 const { PI, cos, sin } = Math
 const bowl = pigment(0x974932, 1)
@@ -277,3 +278,20 @@ const surface = `
   pixel=vec4(surface*light+reflection*tint*shadow,1.);
 `
 export const halushkaModel = { geometry: halushkaGeometry, stride, shadowSpan: 11.3, surface }
+
+export const halushkaYaw = 0.24
+export function halushkaPose(t, drag, focus, w, h, reduced) {
+  const orbit = reduced ? 1 : smooth(0.23, 0.9, t)
+  const center = [0, 2.35, 0].map((x, i) => mix(x, focus.point[i], focus.t))
+  const shift = w > 740 ? [-230 * focus.t, 0] : [0, -h * 0.24 * focus.t]
+  return viewCamera(
+    mix(mix(-0.34, halushkaYaw, orbit) + drag.yaw * orbit, focus.angle, focus.t),
+    mix(clamp(mix(0.23, 0.45, orbit) + drag.tilt * orbit, 0.1, 1.48), focus.tilt ?? 0.48, focus.t),
+    mix(mix(19, 30, orbit) * mix(1, drag.zoom, orbit), focus.radius ?? 12, focus.t),
+    center,
+    w,
+    h,
+    shift,
+    Math.min(w * 1.29, h * 1.51),
+  )
+}
