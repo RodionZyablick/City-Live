@@ -1,0 +1,258 @@
+import catalog from '../../content/cities/guide.json'
+
+export function cityBrowser({ $, media, thumbnail, link, action, panelContent, onChange, toast }) {
+  const trigger = $('#location'),
+    list = $('#cities'),
+    page = $('#postcard'),
+    plan = $('#cityPlan')
+  let active = null,
+    index = 0,
+    planView = null
+  const choices = [{ id: 'poltava', name: 'Полтава', thumbnail }, ...catalog]
+  list.innerHTML =
+    '<small>Міста України</small>' +
+    choices
+      .map(
+        (c) =>
+          '<button data-city="' +
+          c.id +
+          '"><img alt="" src="' +
+          media[c.thumbnail ?? c.stops[0].photo.thumbnail] +
+          '"><span>' +
+          c.name +
+          '<small>' +
+          (c.id === 'poltava' ? '3D-прогулянка · 5 місць' : 'Фотопрогулянка · 3 місця') +
+          '</small></span></button>',
+      )
+      .join('')
+  const buttons = [...list.querySelectorAll('button')]
+  function dropdown(open, focus = false) {
+    list.hidden = !open
+    trigger.setAttribute('aria-expanded', String(open))
+    if (open) {
+      for (const b of buttons)
+        b.setAttribute('aria-pressed', String(b.dataset.city === (active?.id ?? 'poltava')))
+      list.querySelector('[aria-pressed=true]').focus({ preventScroll: true })
+    } else if (focus) trigger.focus({ preventScroll: true })
+  }
+  function outside(e) {
+    if (!list.hidden && !trigger.contains(e.target) && !list.contains(e.target)) dropdown(false)
+  }
+  const abort = new AbortController()
+  for (const event of ['pointerdown', 'focusin'])
+    document.addEventListener(event, outside, { signal: abort.signal })
+  trigger.onclick = () => dropdown(list.hidden)
+  trigger.onkeydown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      dropdown(true)
+    }
+  }
+  list.onkeydown = (e) => {
+    if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return
+    e.preventDefault()
+    buttons[
+      (buttons.indexOf(document.activeElement) + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) %
+        buttons.length
+    ].focus()
+  }
+  function card(i) {
+    index = i
+    planView?.pause()
+    $('#cityPlay').hidden = true
+    page.classList.remove('plan')
+    plan.hidden = true
+    const { stops, name } = active,
+      stop = stops[i]
+    const img = $('#postcard img')
+    img.style.backgroundImage = 'url("' + media[stop.photo.thumbnail] + '")'
+    img.onerror = () => {
+      img.onerror = null
+      img.src = media[stop.photo.thumbnail]
+    }
+    img.src = media[stop.photo.local]
+    img.alt = stop.name + ', ' + name
+    $('#cityText small').textContent = name + '  /  0' + (i + 1) + ' з 0' + stops.length
+    $('#cityText h2').textContent = stop.name
+    $('#cityNext span').textContent = i === stops.length - 1 ? 'До карти' : 'Далі'
+    $('#cityPrev').disabled = i === 0
+    $('#cityStory').hidden = false
+    $('#cityDots').innerHTML = stops
+      .map(
+        (p, k) =>
+          '<button data-stop="' +
+          k +
+          '" aria-label="' +
+          p.name +
+          '" aria-pressed="' +
+          (i === k) +
+          '"></button>',
+      )
+      .join('')
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches)
+      img.animate(
+        [
+          { opacity: 0.4, scale: 1.045 },
+          { opacity: 1, scale: 1 },
+        ],
+        { duration: 620, easing: 'ease-out' },
+      )
+  }
+  function choose(c) {
+    dropdown(false, true)
+    if (active === c) return
+    if ($('#panel').open) $('#panel').close()
+    active = c
+    planView?.dispose()
+    $('#cityPlay').hidden = true
+    planView = null
+    $('#trip').classList.toggle('inCity', !!active)
+    page.hidden = !active
+    $('#location span').textContent = active?.name ?? 'Полтава'
+    document.title = 'CityLive — ' + $('#location span').textContent
+    $('#trip').setAttribute('aria-label', 'Подорож · ' + $('#location span').textContent)
+    onChange(!!active)
+    if (active) card(0)
+  }
+  for (const button of buttons)
+    button.onclick = () => choose(catalog.find((c) => c.id === button.dataset.city) ?? null)
+  function story() {
+    const p = active.stops[index],
+      photo = p.photo
+    panelContent(
+      active.name + ' · Фотопрогулянка',
+      p.name,
+      '<figure><img alt="' +
+        p.name +
+        '" src="' +
+        media[photo.local] +
+        '"><figcaption>' +
+        link(photo.url, photo.author) +
+        link(photo.licenseUrl, photo.license) +
+        '</figcaption></figure><p>' +
+        p.copy +
+        '</p>' +
+        link(p.source, 'Вікіпедія') +
+        link(
+          'https://www.openstreetmap.org/?mlat=' +
+            p.lat +
+            '&mlon=' +
+            p.lon +
+            '#map=18/' +
+            p.lat +
+            '/' +
+            p.lon,
+          'OpenStreetMap',
+        ) +
+        action('data-plan', 'Показати на карті') +
+        action('data-album', 'Уся прогулянка') +
+        action('data-share', 'Скопіювати посилання'),
+    )
+  }
+  function album() {
+    panelContent(
+      'Фотопрогулянка · ' + active.name,
+      active.title,
+      active.stops
+        .map((p, i) => action('data-stop="' + i + '"', '0' + (i + 1) + ' · ' + p.name))
+        .join('') +
+        action('data-plan', 'Карта міста') +
+        action('data-share', 'Скопіювати посилання') +
+        action('data-pol', 'До 3D-прогулянки Полтавою') +
+        '<p class="resultCount">Схему прогулянки побудовано за вулицями та доріжками OpenStreetMap. Прохід на місці не перевірено. Висоти будівель у 3D приблизні.</p>' +
+        '<p class="resultCount">Фото з Wikimedia Commons адаптовано для екрана. Автор і ліцензія є в описі кожного місця.</p>',
+    )
+  }
+  async function openPlan() {
+    const city = active
+    page.classList.add('plan')
+    plan.hidden = false
+    $('#cityText small').textContent = 'Карта · ' + city.name
+    $('#cityText h2').textContent = 'Оберіть місце'
+    $('#cityStory').hidden = true
+    $('#cityNext span').textContent = 'До фото'
+    $('#cityDots').replaceChildren()
+    $('#cityPrev').disabled = false
+    if (planView) return planView.open()
+    $('#cityText small').textContent = 'Завантажуємо карту…'
+    try {
+      const { cityMap } = await import('./city-map.js')
+      const data = await cityMap(city)
+      if (city !== active || abort.signal.aborted || plan.hidden || planView) return
+      planView = data(plan, media, toast)
+      planView.open()
+    } catch {
+      if (city === active && !plan.hidden) {
+        card(index)
+        toast('Не вдалося відкрити карту')
+      }
+    }
+  }
+  function next() {
+    if (!plan.hidden) card(index)
+    else if (index < active.stops.length - 1) card(index + 1)
+    else openPlan()
+  }
+  function previous() {
+    if (!plan.hidden) card(index)
+    else if (index > 0) card(index - 1)
+  }
+  $('#cityPrev').onclick = previous
+  $('#cityNext').onclick = next
+  $('#cityStory').onclick = story
+  return {
+    get active() {
+      return !!active
+    },
+    get address() {
+      return active.id + '/' + (plan.hidden ? active.stops[index].id : 'map')
+    },
+    restore(id, stop) {
+      const city = catalog.find((c) => c.id === id)
+      if (!city) return false
+      choose(city)
+      if (stop === 'map') openPlan()
+      else
+        card(
+          Math.max(
+            0,
+            city.stops.findIndex((p) => p.id === stop),
+          ),
+        )
+      return true
+    },
+    leave() {
+      if (active) choose(null)
+    },
+    click(btn) {
+      if (!active) return false
+      if (btn.hasAttribute('data-pol') || btn.matches('.brand')) choose(null)
+      else if (btn.dataset.stop !== undefined) {
+        $('#panel').close()
+        card(Number(btn.dataset.stop))
+      } else if (btn.id === 'menu' || btn.hasAttribute('data-album')) album()
+      else if (btn.id === 'toMap' || btn.hasAttribute('data-plan')) {
+        $('#panel').close()
+        openPlan()
+      }
+      return true
+    },
+    keyboard(e) {
+      if (!list.hidden) {
+        if (e.key === 'Escape') dropdown(false, true)
+        return true
+      }
+      if (!active) return false
+      if (!$('#panel').open) {
+        if (e.key === 'ArrowLeft') previous()
+        if (e.key === 'ArrowRight') next()
+        if (e.key === 'Escape') plan.hidden ? choose(null) : card(index)
+      }
+      return true
+    },
+    dispose() {
+      abort.abort()
+      planView?.dispose()
+    },
+  }
+}

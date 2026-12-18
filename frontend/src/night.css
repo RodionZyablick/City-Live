@@ -1,0 +1,233 @@
+#lamps {
+  position: absolute;
+  width: 1080px;
+  height: 712px;
+  transform-origin: 0 0;
+  mix-blend-mode: screen;
+  visibility: hidden;
+}
+#nightSky {
+  opacity: 0;
+  transition: opacity 0.65s;
+}
+.night #nightSky {
+  opacity: 1;
+}
+.night #night,
+.night #light {
+  color: #ffdf9b;
+}
+.night #meteor {
+  position: absolute;
+  width: 103px;
+  height: 1px;
+  top: 17%;
+  left: 52%;
+  rotate: -29deg;
+  background: linear-gradient(to right, #fff, transparent);
+  opacity: 0;
+  animation: shoot 14s 2s infinite;
+}
+@keyframes shoot {
+  0%,
+  88% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  89% {
+    opacity: 0.85;
+  }
+  93%,
+  100% {
+    opacity: 0;
+    transform: translateX(-230px);
+  }
+}
+.night.explore #shade {
+  background:
+    linear-gradient(#04152dbc, transparent 19%, transparent 72%, #061622df),
+    radial-gradient(ellipse 43% 42% at 6% 11%, #06182db8, transparent);
+}
+.night :is(#photo, #facade, #monument, #gloryPhoto, #museumPhoto, #postcard img) {
+  filter: brightness(0.62) saturate(0.78) contrast(1.16);
+}
+.night:not(.explore) #shade,
+.night #postcard:not(.plan):after {
+  background: linear-gradient(#041434db, #162f587d 32%, #17335555 50%, #021426e6);
+}
+.night :is(#tiles, #plan, #cityPlan canvas) {
+  filter: invert(1) hue-rotate(346deg) saturate(0.74) brightness(1.13) contrast(0.86);
+}
+.night #map:after {
+  background: linear-gradient(#021024c9, transparent 22%, transparent 70%, #050f2099);
+}
+.night :is(dialog, #cities, #mapSearch, #walk, #mapInfo, #north, #cityPlan .planTools) {
+  --pine: #fcf0d4;
+  --milk: #132838;
+  --clay: #ffc785;
+}
+.night #cities button:is(:hover, [aria-pressed='true']) {
+  background: #fff1;
+}
+.night :is(#article > button, #results > button, #categories button) {
+  border-color: #bacde03b;
+}
+.night :is(#placeSearch, #mapOptions) {
+  background-color: #1f394c;
+  color: #fff3d6;
+  border-color: #bacde03b;
+}
+.night #placeSearch::placeholder {
+  color: #fff9;
+}
+.night :is(#mapButtons, #tools) {
+  background-color: #091b2de6;
+  border: 1px solid #ffffff40;
+}
+.night #route .trail {
+  stroke: #ffd699;
+}
+.night :is(#walk, #mapInfo, #mapOptions, #cities) {
+  box-shadow:
+    0 7px 34px #0004,
+    inset 0 0 0 1px #fff2;
+}
+.night .spot,
+.night #cityPins button {
+  background-color: #6d422c;
+  border-color: #ffe1aa;
+}
+@media (max-width: 950px) {
+  #trip:not(.inCity) #frame #night {
+    display: none;
+  }
+}
+.handheld:not(.inCity) #night {
+  display: none;
+}
+#trip.handheld:not(.inCity) #frame.onHome #night {
+  display: inline-flex;
+}
+.handheld .onHome #like {
+  display: none;
+}
+
+#treasure {
+  position: absolute;
+  translate: -50% -50%;
+  touch-action: manipulation;
+  border-radius: 50%;
+  padding: 0;
+  z-index: 1;
+}
+#treasure:hover {
+  transform: none;
+}
+#treasure svg {
+  display: none;
+  overflow: visible;
+  fill: #0b132ddd;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 0 4px #fff7);
+}
+#treasure[data-item='pair'] svg {
+  display: block;
+}
+#treasure:after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  position: absolute;
+  left: 77%;
+  top: 14%;
+  background: #ffebb3;
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  opacity: 0;
+  animation: sparkle 6s 1s infinite;
+}
+#treasure.found:after {
+  display: none;
+}
+#treasure:is(.guided, :focus-visible) {
+  box-shadow:
+    0 0 0 1px #fff7ca,
+    0 0 14px #fc5a;
+  outline: none;
+}
+#article .clue {
+  gap: 14px;
+  text-align: left;
+  font-size: 16px;
+}
+.clue b,
+.stamp {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.clue b {
+  border: 1px dashed currentColor;
+  font-size: 13px;
+  opacity: 0.7;
+}
+.clue span {
+  flex: 1;
+}
+.clue small {
+  display: block;
+  font-size: 12px;
+  opacity: 0.76;
+  margin-bottom: 2px;
+}
+.stamp {
+  background: #153949;
+  padding: 5px;
+}
+.reward {
+  display: grid;
+  place-items: center;
+  min-height: 162px;
+  background: radial-gradient(ellipse at center, #335c60, #102735);
+  border-radius: 18px;
+}
+.reward .stamp {
+  width: 125px;
+  height: 125px;
+  background: transparent;
+  border: 1px solid #fce2a666;
+  padding: 20px;
+  animation: uncover 0.52s both;
+}
+@keyframes uncover {
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(-18deg) scale(0.78);
+  }
+}
+@keyframes sparkle {
+  0%,
+  14%,
+  100% {
+    opacity: 0;
+    transform: rotate(0) scale(0.1);
+  }
+  6% {
+    opacity: 1;
+    transform: rotate(90deg) scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #treasure:after,
+  .reward .stamp {
+    animation: none;
+  }
+  .night #meteor {
+    display: none;
+  }
+  #nightSky {
+    transition: none;
+  }
+}

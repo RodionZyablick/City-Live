@@ -14,6 +14,10 @@ import {
   angle,
   PI,
 } from './engine.js'
+import { journal } from './secrets.js'
+import { nightSky, photoLights } from './night.js'
+import { cityBrowser } from './cities.js'
+import { bindOrbit } from './gestures.js'
 import { matchingPlaces } from './walk.js'
 import { estateModel, estatePose, estateYaw, behindHouse } from './estate.js'
 import { halushkaModel, halushkaPose, halushkaYaw } from './halushka.js'
@@ -43,6 +47,7 @@ function mount(root, city, media) {
     menu: 'M1 8h22M1 16h22',
     arrow: 'M2 12h20m-7-7 7 7-7 7',
     full: 'M3 9V3h6M15 3h6v6m0 6v6h-6M9 21H3v-6',
+    moon: 'M20.8 14.1A9.5 9.5 0 0 1 9.9 3.2 9.5 9.5 0 1 0 20.8 14.1Z M17 2v6m-3-3h6',
     sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
   }
   all('i').forEach(
@@ -62,7 +67,11 @@ function mount(root, city, media) {
     sky = $('#sky'),
     map = $('#map'),
     stage = $('#stage')
+  const drawSky = nightSky($('#nightSky'))
   const render = renderer($('#model'), schedule)
+  const compact = matchMedia(
+    '(max-width:740px), (max-width:1000px) and (max-height:530px), (max-width:1100px) and (pointer:coarse)',
+  )
   const motion = matchMedia('(prefers-reduced-motion:reduce)')
   $('#walk img').src = media[city.locations[1].thumbnail]
   $('.track').style.height = (1 + 4 * end) * 100 + '%'
@@ -141,7 +150,7 @@ function mount(root, city, media) {
   function selectScene(id) {
     if (place === scenes[id]) return
     cameraId?.()
-    start = null
+    clearOrbit()
     place = scenes[id]
     drag = cameras[id]
     focusId?.()
@@ -212,7 +221,7 @@ function mount(root, city, media) {
 
   function update() {
     raf = 0
-    if (!w || !h) return
+    if (!w || !h || picker.active) return
     if (h === trip.clientHeight && !panel.open)
       p = clamp(trip.scrollTop / max(1, trip.scrollHeight - trip.clientHeight)) * end
     const frame = journeyFrame(p, motion.matches)
@@ -225,6 +234,12 @@ function mount(root, city, media) {
     }
     selectScene(scene)
     const view = poses[scene](t, drag, focus, w, h, motion.matches)
+    if (compact.matches && active)
+      view.shift[1] += (1 - focus.t) * (w / h < 0.94 ? min(h * 0.045, 32) : -min(h * 0.033, 16))
+    if (time === 3)
+      $('#nightSky').style.transform = motion.matches
+        ? 'none'
+        : 'translateX(' + Math.sin(drag.yaw) * 1.4 + '%) scale(1.032)'
     const cover = covers[frame.photo]?.naturalWidth ? frame.cover : 0
     const heroOpacity = scene === 0 && ready ? 1 - fade : 0
     if (mapOpacity < 1 && cover < 1 && heroOpacity < 1)
@@ -243,6 +258,12 @@ function mount(root, city, media) {
       $('#horizon').style.transform = 'translate3d(' + shift + '%,0,0) scale(1.075)'
     }
     visible(photo, heroOpacity)
+    const lamps = $('#lamps')
+    if (time === 3 && heroOpacity > 0) {
+      photoLights(lamps)
+      lamps.style.transform = photo.style.transform
+    }
+    visible(lamps, time === 3 ? heroOpacity : 0)
     covers.forEach((img, i) => {
       if (!img) return
       visible(img, i === frame.photo ? cover : 0)
@@ -282,6 +303,7 @@ function mount(root, city, media) {
           (scene === 2 && i > 0 && view.eye[2] < -3)
       })
 
+    collection.update(scene, view, time === 3, active && !panel.open && focus.t < 0.05)
     visible(map, mapOpacity)
     map.inert = mapOpacity < 1
     map.style.pointerEvents = mapOpacity === 1 ? 'auto' : 'none'
@@ -307,8 +329,12 @@ function mount(root, city, media) {
         : index >= 4
           ? 'Оглянути в 3D'
           : 'Гортайте вниз'
-    $('#next span').textContent = label
-    $('#next').setAttribute('aria-label', label)
+    const nextText = compact.matches && index < 3 ? 'До альтанки' : label
+    $('#next span').textContent = nextText
+    $('#next').setAttribute('aria-label', nextText)
+    $('#frame').classList.toggle('onMap', mapVisible)
+    $('#frame').classList.toggle('onModel', active)
+    $('#frame').classList.toggle('onHome', index === 0)
     $('#format span').textContent =
       mapOpacity > 0.65
         ? 'Джерела'
@@ -323,10 +349,15 @@ function mount(root, city, media) {
   }
   function paint() {
     sky.dataset.time = time
+    $('#frame').classList.toggle('night', time === 3)
+    $('#night').setAttribute('aria-pressed', String(time === 3))
+    $('#light path').setAttribute('d', time === 3 ? icons.moon : icons.sun)
+    if (time === 3) drawSky(w, h)
     $('#light span').textContent = lights[time].name
     schedule()
   }
   function resize() {
+    $('#trip').classList.toggle('handheld', compact.matches)
     const oldHeight = h
     w = trip.clientWidth
     h = trip.clientHeight
@@ -349,7 +380,11 @@ function mount(root, city, media) {
       if (abs(trip.scrollTop - top) > 0.5) trip.scrollTop = top
     } else schedule()
   }
-  trip.addEventListener('pointerdown', () => moveId?.())
+  function cancelScroll() {
+    if (!compact.matches) moveId?.()
+  }
+  trip.addEventListener('pointerdown', cancelScroll)
+  compact.addEventListener('change', resize)
   motion.addEventListener('change', schedule)
   function animate(ms, tick) {
     const start = performance.now()
@@ -370,7 +405,7 @@ function mount(root, city, media) {
     cameraId?.()
     // A direct menu jump must never flash through unrelated stops.
     const withinIntro = max(to, p) <= sceneStops[0] + 0.001
-    if ((!withinIntro && abs(to - p) > 0.51) || motion.matches) {
+    if (compact.matches || (!withinIntro && abs(to - p) > 0.51) || motion.matches) {
       trip.scrollTop = (to / end) * (trip.scrollHeight - trip.clientHeight)
       schedule()
       if (!motion.matches)
@@ -386,26 +421,34 @@ function mount(root, city, media) {
       (a) => (trip.scrollTop = mix(start, to / end, a) * (trip.scrollHeight - trip.clientHeight)),
     )
   }
-  trip.onwheel = trip.ontouchstart = () => moveId?.()
-  $('#prev').onclick = () => go(stops[max(0, index - 1)])
+  trip.onwheel = trip.ontouchstart = cancelScroll
+  $('#prev').onclick = () => go(compact.matches && index <= 3 ? 0 : stops[max(0, index - 1)])
   $('#forward').onclick = () => go(stops[min(stops.length - 1, index + 1)])
-  $('#next').onclick = () => go(index === stops.length - 1 ? sceneStops.at(-1) : stops[index + 1])
+  $('#next').onclick = () =>
+    go(
+      index === stops.length - 1
+        ? sceneStops.at(-1)
+        : compact.matches && index < 3
+          ? sceneStops[0]
+          : stops[index + 1],
+    )
   function toast(s) {
     clearTimeout(toastId)
     $('#toast').textContent = s
     toastId = setTimeout(() => ($('#toast').textContent = ''), 2400)
   }
-  function light() {
+  function light(next = (time + 1) % 4) {
     lightId?.()
     const before = illumination
-    time = (time + 1) % 4
+    time = next
     lightId = animate(650, (a) => {
       illumination = blendLight(before, lights[time], a)
       schedule()
     })
     paint()
   }
-  $('#light').onclick = light
+  $('#light').onclick = () => light()
+  $('#night').onclick = () => light(time === 3 ? 1 : 3)
   $('#annotations').onclick = () => {
     annotations = !annotations
     $('#annotations').setAttribute('aria-pressed', String(annotations))
@@ -425,7 +468,7 @@ function mount(root, city, media) {
   }
   $('#reset').onclick = reset
   function zoom(f) {
-    glide({ zoom: clamp(drag.zoom * f, 0.63, 1.75) }, 260)
+    glide({ zoom: clamp(drag.zoom * f, compact.matches ? 0.5 : 0.63, 1.75) }, 260)
   }
   $('#closer').onclick = () => zoom(0.85)
   $('#farther').onclick = () => zoom(1 / 0.85)
@@ -437,35 +480,25 @@ function mount(root, city, media) {
       toast('Повноекранний режим недоступний у цьому вікні')
     }
   }
-  let start, previous, velocity
-  stage.onpointerdown = (e) => {
-    moveId?.()
-    cameraId?.()
-    stage.setPointerCapture(e.pointerId)
-    start = [e.clientX, e.clientY, drag.yaw, drag.tilt]
-    previous = [e.timeStamp, drag.yaw]
-    velocity = 0
-  }
-  stage.onpointermove = (e) => {
-    if (!start) return
-    drag.yaw = start[2] - ((e.clientX - start[0]) * 5) / w
-    velocity = mix(velocity, (drag.yaw - previous[1]) / max(8, e.timeStamp - previous[0]), 0.6)
-    previous = [e.timeStamp, drag.yaw]
-    if (e.pointerType !== 'touch')
-      drag.tilt = clamp(start[3] + ((e.clientY - start[1]) * 3) / h, -0.22, 1.22)
-    schedule()
-  }
-  stage.onpointerup = (e) => {
-    if (!start || motion.matches || e.timeStamp - previous[0] > 85 || abs(velocity) < 0.0005) return
-    const from = drag.yaw,
-      delta = clamp(velocity * 105, -0.62, 0.62)
-    cameraId = animate(360, (a) => {
-      drag.yaw = from + delta * (1 - (1 - Math.sqrt(a)) ** 3)
-      schedule()
-    })
-  }
-  stage.onlostpointercapture = () => (start = null)
+  const clearOrbit = bindOrbit(stage, {
+    camera: () => drag,
+    compact: () => compact.matches,
+    cancel() {
+      moveId?.()
+      cameraId?.()
+    },
+    redraw: schedule,
+    coast(delta) {
+      if (motion.matches) return
+      const from = drag.yaw
+      cameraId = animate(360, (a) => {
+        drag.yaw = from + delta * (1 - (1 - Math.sqrt(a)) ** 3)
+        schedule()
+      })
+    },
+  })
   function keyboard(e) {
+    if (picker.keyboard(e)) return
     if (e.target.tagName === 'INPUT' || e.ctrlKey || e.altKey || e.metaKey) return
     if (panel.open) {
       if (detailIndex !== undefined && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
@@ -475,6 +508,11 @@ function mount(root, city, media) {
       }
       return
     }
+    if (
+      compact.matches &&
+      ['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+    )
+      e.preventDefault()
     if (mapVisible && e.key === 'Escape' && mapController?.dismiss()) e.preventDefault()
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
@@ -503,6 +541,36 @@ function mount(root, city, media) {
   const link = (url, title) =>
     '<a target="_blank" rel="noopener" href="' + url + '">' + title + ' ↗</a>'
   const action = (attr, label) => '<button ' + attr + '>' + label + ' <span>→</span></button>'
+  const picker = cityBrowser({
+    $,
+    media,
+    thumbnail: city.locations[0].thumbnail,
+    link,
+    action,
+    panelContent,
+    toast,
+    onChange(open) {
+      moveId?.()
+      cameraId?.()
+      mapController?.pause()
+      if (!open) mapController?.reset()
+      schedule()
+    },
+  })
+  const collection = journal({
+    $,
+    panelContent,
+    action,
+    visit(i, hint) {
+      go(sceneStops[i])
+      if (hint) {
+        const { yaw, tilt, zoom } = hint
+        Object.assign(cameras[i], { yaw, tilt, zoom })
+        if (i === 0 && time !== 3) light(3)
+      }
+      schedule()
+    },
+  })
   const goto = (n, label) => action('data-to="' + n + '"', label)
   const more = (key, label) => action('data-panel="' + key + '"', label)
   const credit = (photo) => link(photo.url, (photo.license === 'PDM' ? '' : '© ') + photo.author)
@@ -875,7 +943,10 @@ function mount(root, city, media) {
       panelContent(
         'CITYLIVE / 01',
         'Полтава',
-        goto(0, 'Початок') +
+        action('data-night', time === 3 ? 'Повернути денне світло' : 'Увімкнути нічний режим') +
+          action('data-journal', 'Знахідки · ' + collection.count()) +
+          action('data-share', 'Скопіювати посилання') +
+          goto(0, 'Початок') +
           more('history', 'Історія альтанки') +
           goto(0.69, 'Оглянути альтанку в 3D') +
           more('estate', 'Музей-садиба Котляревського') +
@@ -1035,9 +1106,52 @@ function mount(root, city, media) {
       schedule()
     })
   }
+  function restoreLink() {
+    const [cityId, stop, theme] = location.hash.slice(1).split('/')
+    if (!cityId) return
+    if (panel.open) panel.close()
+    if (!picker.restore(cityId, stop)) {
+      if (cityId !== 'poltava') return
+      picker.leave()
+      const scene = scenes.findIndex((p) => p.id === stop)
+      go(stop === 'map' ? end : (sceneStops[scene] ?? 0))
+    }
+    const requested = ['dawn', 'day', 'sunset', 'night'].indexOf(theme)
+    lightId?.()
+    time = requested >= 0 ? requested : 2
+    illumination = lights[time]
+    paint()
+  }
+  async function share(btn) {
+    const path = picker.active
+      ? picker.address
+      : 'poltava/' + (mapVisible ? 'map' : index === 0 ? 'home' : place.id)
+    const link = new URL(
+      location.protocol === 'file:' ? 'https://rodionzyablick.github.io/City-Live/' : location.href,
+    )
+    link.search = ''
+    link.hash = path + '/' + ['dawn', 'day', 'sunset', 'night'][time]
+    try {
+      await navigator.clipboard.writeText(link.href)
+      btn.textContent = 'Посилання скопійовано ✓'
+    } catch {
+      const input = document.createElement('input')
+      input.readOnly = true
+      input.value = link.href
+      input.setAttribute('aria-label', 'Посилання на прогулянку')
+      btn.replaceWith(input)
+      input.select()
+    }
+  }
+  window.addEventListener('hashchange', restoreLink)
   trip.onclick = (e) => {
     const btn = e.target.closest('button')
-    if (!btn) return
+    if (btn?.hasAttribute('data-share')) return share(btn)
+    if (!btn || picker.click(btn) || collection.click(btn)) return
+    if (btn.hasAttribute('data-night')) {
+      panel.close()
+      light(time === 3 ? 1 : 3)
+    }
     if (btn.dataset.to !== undefined) go(Number(btn.dataset.to))
     if (btn.dataset.browse) {
       mapController?.dismiss()
@@ -1139,12 +1253,17 @@ function mount(root, city, media) {
   }
   photo.src = photoUrl('hero')
   $('#horizon').src = photoUrl('horizon')
+  restoreLink()
   return () => {
+    compact.removeEventListener('change', resize)
+    trip.removeEventListener('pointerdown', cancelScroll)
     observer.disconnect()
     moveId?.()
     focusId?.()
     cancelAnimationFrame(raf)
     destroyed = true
+    window.removeEventListener('hashchange', restoreLink)
+    picker.dispose()
     mapController?.dispose()
     render.dispose()
     clearTimeout(toastId)

@@ -1,3 +1,4 @@
+import { bicycle } from './collectibles.js'
 import { meshBuilder, pigment, seeded, stride } from './mesh.js'
 import { clamp, mix, smooth, viewCamera } from './engine.js'
 
@@ -274,6 +275,7 @@ export function estateGeometry(lite = false, parts = []) {
       }
     }
   }
+  bicycle(m,lite)
   return m.finish()
 }
 
@@ -343,12 +345,25 @@ const surface = `
   vec3 illumination=ambient*occlusion+tint*(.048+.71*incidence*shadow);
   float gloss=pow(max(0.,dot(normalize(view+sun),N)),32.)*polish;
   vec3 emissive=vec3(0.);
-  if(material==4.) emissive=night*vec3(1.,.61,.237)*(.89+.09*step(1.72,p.y));
-  if(material==1.) emissive+=night*vec3(.13,.062,.016)*exp(-pow(abs(p.y-1.62)*1.19,2.));
+  float pane=abs(N.x)>.65?p.z:p.x;
+  float warmth=.89+.11*cos(2.12*pane);
+  if(material==4.)emissive=night*vec3(1.18,.68,.24)*warmth*(.75+.16*step(1.72,p.y)+.15*grit);
+  if(material==1.||material==2.||material==5.){
+    float scatter=exp(-pow(abs(p.y-1.62)*1.12,2.))*(.64+.36*cos(1.75*pane));
+    emissive+=night*vec3(.29,.138,.041)*scatter;
+  }
+  if(material==3.)illumination+=night*vec3(.08,.133,.22)*max(0.,N.y);
   pixel=vec4(surface*illumination+gloss*tint*shadow+emissive,1.);
 `
 
-export const estateModel = { geometry: estateGeometry, stride, mineral:'float(material==1.||material==5.||material==6.)', shadowSpan: 16.5, surface }
+export const estateModel = {
+  litWindows: true,
+  geometry: estateGeometry,
+  stride,
+  mineral: 'float(material==1.||material==5.||material==6.)',
+  shadowSpan: 16.5,
+  surface,
+}
 
 // Match the 1440 × 926 facade shot at its centre crop before pulling back.
 const photoEye = [14.602, 1.498, 8.865]

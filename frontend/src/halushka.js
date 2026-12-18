@@ -1,3 +1,4 @@
+import { amber } from './collectibles.js'
 import { meshBuilder, pigment, stride, seeded } from './mesh.js'
 import { revolve, roundMesh } from './solids.js'
 import { clamp, smooth, mix, viewCamera } from './engine.js'
@@ -237,6 +238,7 @@ export function halushkaGeometry(lite = false, parts = []) {
       beam(pt(a, 1, 0.83 * s), pt(i, 1, 0.83 * s), 0.042, 0.041, lip)
     }
   }
+  amber(mesh, lite)
   return finish()
 }
 
@@ -274,10 +276,18 @@ const surface = `
   }
   vec3 light=shade*(.97+.13*N.y)*occlusion+tint*(.038+.74*incidence*shadow+glint);
   float reflection=pow(max(0.,dot(normalize(view+sun),N)),34.)*polish;
-  light+=night*vec3(.55,.3,.07)*smoothstep(.3,3.3,p.y);
+  float focusLight=exp(-.036*dot(p.xz,p.xz));
+  light+=night*vec3(1.,.57,.21)*(.21+.91*focusLight)*smoothstep(.1,2.65,p.y);
+  light+=night*vec3(.17,.23,.37)*max(0.,-N.z);
   pixel=vec4(surface*light+reflection*tint*shadow,1.);
 `
-export const halushkaModel = { geometry: halushkaGeometry, stride, mineral:'material==1.?.38:float(material==2.||material==5.)', shadowSpan: 11.3, surface }
+export const halushkaModel = {
+  geometry: halushkaGeometry,
+  stride,
+  mineral: 'material==1.?.38:float(material==2.||material==5.)',
+  shadowSpan: 11.3,
+  surface,
+}
 
 export const halushkaYaw = 0.24
 export function halushkaPose(t, drag, focus, w, h, reduced) {

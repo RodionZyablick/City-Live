@@ -501,11 +501,22 @@ function renderGL(canvas, gl, model, shadow) {
       vec3 illumination=ambient*occlusion+tint*(.042+incidence*shadow*.68);
       float specular=pow(max(0.,dot(normalize(view+sun),N)),28.)*polish;
       float uplight=exp(-2.1*max(distanceToColumn-.52,0.));
-      illumination+=night*vec3(.95,.56,.22)*uplight*(1.-smoothstep(.1,7.2,p.y));
+      float pool=exp(-.48*distanceToColumn*distanceToColumn);
+      float bounce=pool*max(N.y,0.)*(1.-smoothstep(-.9,.15,p.y));
+      float lantern=1.+.085*cos(5.*round(a/stepAngle+.5));
+      illumination+=night*vec3(1.,.58,.23)*lantern*
+        (uplight*(1.13-smoothstep(.05,7.2,p.y))+.84*bounce);
+      illumination+=night*vec3(.26,.16,.076)*exp(-abs(r-5.)*.85)*max(0.,N.y);
       illumination+=night*vec3(.46,.29,.11)*smoothstep(6.55,7.22,p.y)*(1.-smoothstep(7.89,8.44,p.y));
       pixel=vec4(surface*illumination+specular*tint*shadow,1.);
       `
       }
+      if(material==11.)pixel.rgb=c*(.64+.28*incidence*shadow+.19*N.y);
+      if(material==12.)pixel.rgb=c*(.84+.24*incidence+.23*night)+vec3(.68)*pow(max(0.,dot(normalize(view+sun),N)),44.);
+      // Cool grazing moonlight brings out edge wear above the amber lights.
+      float rimLight=pow(1.-clamp(dot(N,view),0.,1.),3.);
+      float backLight=smoothstep(-.42,.68,dot(N,sun));
+      pixel.rgb+=night*vec3(.18,.29,.49)*rimLight*(.16+.84*backLight)*(.91+.18*grit);
     }`,
   )
   gl.linkProgram(pr)
@@ -626,8 +637,16 @@ function softwareRenderer(canvas) {
         const diffuse =
           0.055 + 0.67 * max(0, sun[0] * mesh[i + 3] + sun[1] * mesh[i + 4] + sun[2] * mesh[i + 5])
         const ambient = 0.91 + 0.14 * mesh[i + 4]
-        const channel = (j) =>
-          255 * mesh[i + 6 + j] * mesh[i + 9] * (light.shade[j] * ambient + light.tint[j] * diffuse)
+        // Per-face warm light for phones that only have Canvas 2D.
+        const material = model ? mesh[i + 10] : 0
+        const night = light.night ?? 0
+        const glow = material === 4 && model?.litWindows ? night : 0
+        const lamp = !model ? 0.89 * Math.exp(-Math.abs(mesh[i + 1]) * 0.32) : 0.24
+        const channel = (j) => {
+          const warm = j === 0 ? 1 : j === 1 ? 0.59 : 0.22
+          const lighting = light.shade[j] * ambient + light.tint[j] * diffuse + night * lamp * warm
+          return 255 * (mesh[i + 6 + j] * mesh[i + 9] * lighting + glow * warm)
+        }
         const r = channel(0),
           g = channel(1),
           b = channel(2)

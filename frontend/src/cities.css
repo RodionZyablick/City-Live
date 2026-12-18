@@ -1,0 +1,334 @@
+#cities {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  translate: -50% 0;
+  width: min(344px, calc(100vw - 24px));
+  max-height: calc(100dvh - 100px);
+  padding: 12px;
+  border-radius: 24px;
+  color: var(--pine);
+  background: var(--milk);
+  box-shadow: 0 18px 60px #071b2570;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  text-shadow: none;
+}
+#cities > small {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 10px;
+  font-weight: 800;
+  margin: 8px 10px 13px;
+}
+#cities button {
+  padding: 8px 10px;
+  gap: 12px;
+  width: 100%;
+  border-radius: 14px;
+  text-align: left;
+  justify-content: flex-start;
+  font-weight: 800;
+  touch-action: pan-y;
+}
+#cities button:hover,
+#cities button[aria-pressed='true'] {
+  background: #163b3310;
+  color: inherit;
+  transform: none;
+}
+#cities button[aria-pressed='true']:after {
+  content: '✓';
+  margin-left: auto;
+  font-size: 18px;
+}
+#cities img {
+  width: 58px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+#cities button small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 3px;
+  opacity: 0.8;
+}
+#location i:last-child {
+  transition: rotate 0.3s;
+}
+#location[aria-expanded='true'] i:last-child {
+  rotate: 180deg;
+}
+#trip.inCity #frame > :not(header, #postcard, #panel, #toast),
+.inCity #like {
+  display: none !important;
+}
+#postcard,
+#postcard img,
+#postcard:after,
+#cityPlan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#postcard > img {
+  background-size: cover;
+  background-position: center;
+}
+#article input[readonly] {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 12px;
+}
+#postcard:after {
+  content: '';
+  background: linear-gradient(#071e31ab, transparent 24%, transparent 36%, #081f27ed);
+  pointer-events: none;
+}
+#cityText,
+#cityBar {
+  position: absolute;
+  z-index: 1;
+  left: var(--pad);
+  right: var(--pad);
+}
+#cityText {
+  bottom: max(19%, calc(92px + env(safe-area-inset-bottom)));
+  text-shadow: 0 3px 18px #03232e88;
+  pointer-events: none;
+}
+#cityText small {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+  font-weight: 700;
+}
+#cityText h2 {
+  font:
+    500 clamp(38px, min(7.2vw, 11vh), 112px)/1.04 'Lora Variable',
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  max-width: 16em;
+  margin: 12px 0 14px;
+  text-wrap: balance;
+}
+#cityStory {
+  pointer-events: auto;
+  border-bottom: 1px solid #fffb;
+}
+#cityBar {
+  bottom: max(5%, calc(12px + env(safe-area-inset-bottom)));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#cityBar button,
+.planTools button {
+  min-width: 46px;
+  min-height: 46px;
+  border-radius: 28px;
+}
+#cityPrev {
+  border: 1px solid #fff9;
+}
+#cityNext,
+.planTools button {
+  background: var(--milk);
+  color: var(--pine);
+  padding: 0 20px;
+  font-weight: 800;
+}
+#cityDots {
+  display: flex;
+}
+#cityDots button:before {
+  content: '';
+  width: 30px;
+  height: 3px;
+  background: #fff6;
+  border-radius: 2px;
+}
+#cityDots [aria-pressed='true']:before {
+  background: #fff;
+}
+#postcard.plan:after {
+  background: linear-gradient(#0a2537ed, transparent 20%, transparent 70%, #071d2bfc);
+}
+#postcard.plan #cityText {
+  bottom: calc(max(5%, calc(12px + env(safe-area-inset-bottom))) + 55px);
+}
+#postcard.plan h2 {
+  display: none;
+}
+#cityPlan {
+  overflow: hidden;
+  background: #ebe8cf;
+}
+#cityPlan canvas {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+#cityPlan canvas:active {
+  cursor: grabbing;
+}
+#cityPlan a {
+  position: absolute;
+  bottom: 2px;
+  right: var(--pad);
+  font-size: 10px;
+  z-index: 1;
+}
+#cityVector,
+#cityTrack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#cityVector .maplibregl-ctrl-container {
+  display: none;
+}
+#cityTrack {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+#cityPins button b {
+  position: absolute;
+  right: -9px;
+  top: -9px;
+  background: var(--clay);
+  border: 1.5px solid #fff6e8;
+  font-size: 11px;
+  padding: 3px;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+}
+#cityPins button span {
+  position: absolute;
+  pointer-events: none;
+  top: calc(100% + 8px);
+  white-space: nowrap;
+  background: #fffaf2;
+  color: #153538;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px #163b332b;
+  font-size: 12px;
+  padding: 5px 9px;
+}
+#cityPins .rightSide span {
+  right: 0;
+}
+#cityPins .edge span {
+  display: none;
+}
+#cityPins button:hover,
+#cityPins button:focus-visible {
+  z-index: 1;
+}
+#cityPins button {
+  position: absolute;
+  z-index: 1;
+  width: 50px;
+  height: 50px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  color: white;
+  background: var(--clay) center/cover;
+  box-shadow: 0 3px 13px #1b303c66;
+  border: 3px solid #fff4d4;
+  font-weight: 800;
+}
+#cityPins button:hover {
+  border-color: #ffdf92;
+  transform: scale(1.12);
+}
+#cityPlan #dimension {
+  font-size: 14px;
+}
+#cityPlan #dimension[aria-pressed='true'] {
+  background: #143e38;
+  color: #fffbea;
+}
+#cityBar #cityPlay {
+  background: #0a2d34d9;
+  border: 1px solid #ffffff8a;
+  padding: 0 15px;
+  font-weight: 700;
+  font-size: 14px;
+}
+#postcard.plan #cityDots {
+  display: none;
+}
+@media (max-width: 540px), (max-height: 500px) {
+  #cityPins button span {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  #cityPlan .planTools {
+    gap: 2px;
+  }
+  #cityPlan .planTools button {
+    min-height: 39px;
+    min-width: 42px;
+  }
+}
+.planTools {
+  position: absolute;
+  z-index: 2;
+  right: var(--pad);
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 6px;
+}
+.planTools button {
+  font-size: 20px;
+  padding: 0;
+  box-shadow: 0 2px 12px #1b303c40;
+}
+.handheld #cityDots button {
+  min-width: 32px;
+}
+.handheld #cityDots button:before {
+  width: 23px;
+}
+.handheld #cityNext {
+  padding: 0 14px;
+  font-size: 14px;
+}
+@media (max-height: 500px) {
+  #cityText {
+    bottom: 75px;
+  }
+  #cityText h2 {
+    font-size: clamp(28px, 6vw, 46px);
+    margin: 5px 0;
+    max-width: 95%;
+    text-wrap: initial;
+  }
+  #postcard.plan #cityText {
+    bottom: calc(5% + 53px);
+    text-align: center;
+  }
+  #postcard.plan:after {
+    background: linear-gradient(#0a2537d9, transparent 31%, transparent 70%, #071d2be6);
+  }
+}

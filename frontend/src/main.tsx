@@ -9,6 +9,10 @@ import '@fontsource-variable/lora'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/inter'
 import './style.css'
+import './mobile.css'
+import './cities.css'
+import './night.css'
+import walks from '../../content/cities/guide.json'
 
 const media = Object.fromEntries(
   [
@@ -24,6 +28,11 @@ const media = Object.fromEntries(
     ...Object.values(details).map((photo) => photo.local),
   ].map((file) => [file, import.meta.env.BASE_URL + 'media/poltava/images/' + file]),
 )
+
+for (const city of walks)
+  for (const place of city.stops)
+    for (const key of [place.photo.local, place.photo.thumbnail])
+      media[key] = import.meta.env.BASE_URL + 'media/cities/' + key
 
 function Journey() {
   const root = useRef<HTMLDivElement>(null)

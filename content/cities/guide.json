@@ -1,0 +1,170 @@
+[
+  {
+    "id": "kyiv",
+    "name": "Київ",
+    "title": "Від Золотих воріт до Михайлівського собору",
+    "bbox": "50.443,30.502,50.461,30.534",
+    "stops": [
+      {
+        "id": "golden",
+        "name": "Золоті ворота",
+        "lon": 30.51338,
+        "lat": 50.448857,
+        "copy": "Почніть із невеликого скверу на Володимирській. Над масивом цегляної кладки видно дерев’яні галереї й золоту баню надбрамної церкви. Спробуйте знайти межу між каменем і деревом.",
+        "source": "https://uk.wikipedia.org/wiki/%D0%97%D0%BE%D0%BB%D0%BE%D1%82%D1%96_%D0%B2%D0%BE%D1%80%D0%BE%D1%82%D0%B0_(%D0%9A%D0%B8%D1%97%D0%B2)",
+        "photo": {
+          "local": "golden-1600.webp",
+          "thumbnail": "golden-240.webp",
+          "author": "George Chernilevsky",
+          "url": "https://commons.wikimedia.org/wiki/File:Golden_Gate_Kiev_2018_G1.jpg",
+          "license": "Public domain",
+          "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+        }
+      },
+      {
+        "id": "sophia",
+        "name": "Софія Київська",
+        "lon": 30.514282,
+        "lat": 50.452906,
+        "copy": "Підійдіть до Софійської площі з боку Золотих воріт. Спочатку з’явиться дзвіниця, а за нею відкриються зелені дахи та золоті бані собору.",
+        "source": "https://uk.wikipedia.org/wiki/%D0%A1%D0%BE%D1%84%D1%96%D0%B9%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D1%81%D0%BE%D0%B1%D0%BE%D1%80_(%D0%9A%D0%B8%D1%97%D0%B2)",
+        "photo": {
+          "local": "sophia-1600.webp",
+          "thumbnail": "sophia-240.webp",
+          "author": "Rbrechko",
+          "url": "https://commons.wikimedia.org/wiki/File:80-391-0151_Kyiv_St.Sophia's_Cathedral_RB_18_2_(cropped).jpg",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      },
+      {
+        "id": "michael",
+        "name": "Михайлівський собор",
+        "lon": 30.522742,
+        "lat": 50.45569,
+        "copy": "З протилежного кінця Володимирського проїзду добре видно блакитні стіни Михайлівського монастиря. За собором починаються схили Володимирської гірки.",
+        "source": "https://uk.wikipedia.org/wiki/%D0%9C%D0%B8%D1%85%D0%B0%D0%B9%D0%BB%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%97%D0%BE%D0%BB%D0%BE%D1%82%D0%BE%D0%B2%D0%B5%D1%80%D1%85%D0%B8%D0%B9_%D0%BC%D0%BE%D0%BD%D0%B0%D1%81%D1%82%D0%B8%D1%80",
+        "photo": {
+          "local": "michael-1600.webp",
+          "thumbnail": "michael-240.webp",
+          "author": "Rbrechko",
+          "url": "https://commons.wikimedia.org/wiki/File:80-391-9007_Kyiv_St.Michael's_Golden-Domed_Monastery_RB_18_(cropped).jpg",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      }
+    ]
+  },
+  {
+    "id": "lviv",
+    "name": "Львів",
+    "title": "Від Опери до Музейної площі",
+    "bbox": "49.836,24.018,49.849,24.043",
+    "stops": [
+      {
+        "id": "opera",
+        "name": "Львівська опера",
+        "lon": 24.026238,
+        "lat": 49.844045,
+        "copy": "Станьте навпроти театру на проспекті Свободи. Над рядами арок і колон шукайте три крилаті постаті. У вечірньому світлі їхні силуети видно навіть із дальнього кінця алеї.",
+        "source": "https://uk.wikipedia.org/wiki/%D0%9B%D1%8C%D0%B2%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BD%D0%B0%D1%86%D1%96%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%B9_%D0%B0%D0%BA%D0%B0%D0%B4%D0%B5%D0%BC%D1%96%D1%87%D0%BD%D0%B8%D0%B9_%D1%82%D0%B5%D0%B0%D1%82%D1%80_%D0%BE%D0%BF%D0%B5%D1%80%D0%B8_%D1%82%D0%B0_%D0%B1%D0%B0%D0%BB%D0%B5%D1%82%D1%83_%D1%96%D0%BC%D0%B5%D0%BD%D1%96_%D0%A1%D0%BE%D0%BB%D0%BE%D0%BC%D1%96%D1%97_%D0%9A%D1%80%D1%83%D1%88%D0%B5%D0%BB%D1%8C%D0%BD%D0%B8%D1%86%D1%8C%D0%BA%D0%BE%D1%97",
+        "photo": {
+          "local": "opera-1600.webp",
+          "thumbnail": "opera-240.webp",
+          "author": "Konstantin Brizhnichenko",
+          "url": "https://commons.wikimedia.org/wiki/File:%D0%9B%D1%8C%D0%B2%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BD%D0%B0%D1%86%D1%96%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%B9_%D0%B0%D0%BA%D0%B0%D0%B4%D0%B5%D0%BC%D1%96%D1%87%D0%BD%D0%B8%D0%B9_%D1%82%D0%B5%D0%B0%D1%82%D1%80_%D0%BE%D0%BF%D0%B5%D1%80%D0%B8_%D1%82%D0%B0_%D0%B1%D0%B0%D0%BB%D0%B5%D1%82%D1%83_%D1%96%D0%BC%D0%B5%D0%BD%D1%96_%D0%A1%D0%BE%D0%BB%D0%BE%D0%BC%D1%96%D1%97_%D0%9A%D1%80%D1%83%D1%88%D0%B5%D0%BB%D1%8C%D0%BD%D0%B8%D1%86%D1%8C%D0%BA%D0%BE%D1%97_13.jpg",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      },
+      {
+        "id": "hall",
+        "name": "Міська ратуша",
+        "lon": 24.03135,
+        "lat": 49.84182,
+        "copy": "Оберніться навколо ратуші площею Ринок. На кожному боці вежі видно годинник, а на кутах площі стоять фонтани зі скульптурами.",
+        "source": "https://uk.wikipedia.org/wiki/%D0%9B%D1%8C%D0%B2%D1%96%D0%B2%D1%81%D1%8C%D0%BA%D0%B0_%D1%80%D0%B0%D1%82%D1%83%D1%88%D0%B0",
+        "photo": {
+          "local": "hall-1600.webp",
+          "thumbnail": "hall-240.webp",
+          "author": "Aeou",
+          "url": "https://commons.wikimedia.org/wiki/File:1_Market_Square%2C_Lviv_(05).jpg",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      },
+      {
+        "id": "dominican",
+        "name": "Домініканський собор",
+        "lon": 24.034167,
+        "lat": 49.842778,
+        "copy": "Із площі Ринок рушайте в бік Музейної. Купол з’являється між дахами задовго до того, як із вузької вулиці відкривається вигнутий фасад храму.",
+        "source": "https://uk.wikipedia.org/wiki/%D0%94%D0%BE%D0%BC%D1%96%D0%BD%D1%96%D0%BA%D0%B0%D0%BD%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BA%D0%BE%D1%81%D1%82%D0%B5%D0%BB_(%D0%9B%D1%8C%D0%B2%D1%96%D0%B2)",
+        "photo": {
+          "local": "dominican-1600.webp",
+          "thumbnail": "dominican-240.webp",
+          "author": "Сергій Криниця (Haidamac)",
+          "url": "https://commons.wikimedia.org/wiki/File:Lwow_Dom.JPG",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+        }
+      }
+    ]
+  },
+  {
+    "id": "odesa",
+    "name": "Одеса",
+    "title": "Від театру до Воронцовського палацу",
+    "bbox": "46.48,30.726,46.496,30.754",
+    "stops": [
+      {
+        "id": "odesa",
+        "name": "Одеська опера",
+        "lon": 30.7412515,
+        "lat": 46.485439,
+        "copy": "Обійдіть театр із боку Театральної площі. Від головного порталу фасад плавно заокруглюється. На верхньому ярусі роздивіться скульптури між арками.",
+        "source": "https://uk.wikipedia.org/wiki/%D0%9E%D0%B4%D0%B5%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BD%D0%B0%D1%86%D1%96%D0%BE%D0%BD%D0%B0%D0%BB%D1%8C%D0%BD%D0%B8%D0%B9_%D0%B0%D0%BA%D0%B0%D0%B4%D0%B5%D0%BC%D1%96%D1%87%D0%BD%D0%B8%D0%B9_%D1%82%D0%B5%D0%B0%D1%82%D1%80_%D0%BE%D0%BF%D0%B5%D1%80%D0%B8_%D1%82%D0%B0_%D0%B1%D0%B0%D0%BB%D0%B5%D1%82%D1%83",
+        "photo": {
+          "local": "odesa-1600.webp",
+          "thumbnail": "odesa-240.webp",
+          "author": "Alexostrov",
+          "url": "https://commons.wikimedia.org/wiki/File:%D0%A3%D0%BA%D1%80%D0%B0%D0%B8%D0%BD%D0%B0%2C_%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0_-_%D0%9E%D0%BF%D0%B5%D1%80%D0%BD%D1%8B%D0%B9_%D1%82%D0%B5%D0%B0%D1%82%D1%80_04.jpg",
+          "license": "CC BY-SA 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+        }
+      },
+      {
+        "id": "stairs",
+        "name": "Потьомкінські сходи",
+        "lon": 30.743114,
+        "lat": 46.488829,
+        "copy": "На Приморському бульварі погляньте в бік порту. Зверху сходинки ховаються за майданчиками, а знизу майданчики зникають і видно довгу смугу сходів.",
+        "source": "https://uk.wikipedia.org/wiki/%D0%9F%D0%BE%D1%82%D1%8C%D0%BE%D0%BC%D0%BA%D1%96%D0%BD%D1%81%D1%8C%D0%BA%D1%96_%D1%81%D1%85%D0%BE%D0%B4%D0%B8",
+        "photo": {
+          "local": "stairs-1600.webp",
+          "thumbnail": "stairs-240.webp",
+          "author": "Dezidor",
+          "url": "https://commons.wikimedia.org/wiki/File:Pot%C4%9Bmkinovy_schody.jpg",
+          "license": "Public domain",
+          "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+        }
+      },
+      {
+        "id": "palace",
+        "name": "Воронцовський палац",
+        "lon": 30.738764,
+        "lat": 46.490106,
+        "copy": "Наприкінці Приморського бульвару стоїть світлий палац із колонами. Простежте, як лінія карниза огинає кут будівлі й переходить у портик.",
+        "source": "https://uk.wikipedia.org/wiki/%D0%92%D0%BE%D1%80%D0%BE%D0%BD%D1%86%D0%BE%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9_%D0%BF%D0%B0%D0%BB%D0%B0%D1%86_(%D0%9E%D0%B4%D0%B5%D1%81%D0%B0)",
+        "photo": {
+          "local": "palace-1600.webp",
+          "thumbnail": "palace-240.webp",
+          "author": "Posterrr",
+          "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D1%80%D0%BE%D0%B2._%D0%92%D0%BE%D1%80%D0%BE%D0%BD%D1%86%D0%BE%D0%B2%D1%81%D1%8C%D0%BA%D0%B8%D0%B9%2C_2_P1250587.jpg",
+          "license": "CC BY-SA 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      }
+    ]
+  }
+]

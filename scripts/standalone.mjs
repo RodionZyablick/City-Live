@@ -21,6 +21,11 @@ for (const file of [
   media[file] = dataUri('frontend/public/media/poltava/images/' + file, 'image/webp')
 }
 
+for (const city of JSON.parse(read('content/cities/guide.json')))
+  for (const place of city.stops)
+    for (const key of [place.photo.local, place.photo.thumbnail])
+      media[key] = dataUri('frontend/public/media/cities/' + key, 'image/webp')
+
 function embedFont(family) {
   const directory = 'node_modules/@fontsource-variable/' + family + '/'
   const faces = read(directory + 'index.css').match(/@font-face\s*{[^}]+}/g)
@@ -55,9 +60,9 @@ const html = `<!doctype html>
 ${notices}
 -->
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CityLive — Полтава</title>
-<style>${fonts}\n${read('frontend/src/style.css')}</style>
+<style>${fonts}\n${read('frontend/src/style.css')}\n${read('frontend/src/mobile.css')}\n${read('frontend/src/cities.css')}\n${read('frontend/src/night.css')}</style>
 </head>
 <body>
 ${read('frontend/src/scene.html')}

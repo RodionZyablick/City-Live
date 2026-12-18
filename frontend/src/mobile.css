@@ -1,0 +1,401 @@
+/* Keep the vertical track as an animation timeline. On touch screens only
+   the navigation buttons move it. Cards retain native scrolling. */
+#trip.handheld,
+#trip.inCity {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.handheld {
+  --safe: max(12px, env(safe-area-inset-bottom));
+  --pad: max(15px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+.handheld #frame {
+  touch-action: pan-x pan-y;
+}
+.handheld :is(#stage, #model, #spots, #cityPlan) {
+  touch-action: none;
+}
+.handheld #stage {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.handheld header {
+  top: max(10px, env(safe-area-inset-top));
+  height: 46px;
+}
+.handheld #location {
+  display: inline-flex;
+  min-height: 44px;
+  gap: 5px;
+  font-size: 14px;
+}
+.handheld #location i:first-child {
+  display: none;
+}
+.handheld .brand {
+  font-size: 0;
+  gap: 0;
+  min-width: 44px;
+  justify-content: flex-start;
+}
+.handheld .brand svg {
+  width: 35px;
+  height: 35px;
+}
+.handheld nav {
+  gap: 0;
+}
+.handheld nav button {
+  min-width: 43px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+}
+.handheld #menu span,
+.handheld #toMap span {
+  display: none;
+}
+.handheld #menu {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.handheld #location {
+  left: calc(50% - 20px);
+}
+.handheld footer {
+  bottom: var(--safe);
+  font-size: 12px;
+  min-height: 48px;
+}
+.handheld .onHome footer #next,
+.handheld .onHome footer .progress,
+.handheld footer #forward,
+.handheld footer .rail {
+  display: none;
+}
+.handheld .onHome footer .status {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+.handheld footer #format {
+  position: static;
+  min-height: 44px;
+}
+.handheld footer #format span {
+  display: inline;
+  font-size: 10px;
+}
+.handheld #frame:not(.onHome) footer .status {
+  display: none;
+}
+.handheld footer .progress {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  justify-content: flex-end;
+  align-items: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #fffc;
+  letter-spacing: 0;
+}
+.handheld footer .total:before {
+  content: '/';
+  margin-right: 4px;
+  opacity: 0.55;
+}
+.handheld #prev {
+  background: #0b272799;
+  border: 1px solid #fff6;
+  border-radius: 50%;
+  min-height: 46px;
+  min-width: 46px;
+  margin-right: auto;
+}
+.handheld #prev svg {
+  width: 21px;
+  height: 21px;
+}
+.handheld footer #next {
+  background: var(--milk);
+  color: var(--pine);
+  border-radius: 32px;
+  min-height: 48px;
+  min-width: min(50vw, 210px);
+  padding: 0 16px;
+  flex-direction: row-reverse;
+  gap: 12px;
+  box-shadow: 0 6px 18px #001d2630;
+  z-index: 1;
+}
+.handheld footer #next span {
+  display: inline;
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: 800;
+}
+.handheld footer #next i {
+  rotate: 0deg;
+  animation: none;
+}
+.handheld footer #next.back {
+  flex-direction: row;
+}
+.handheld footer #next.back i {
+  rotate: 180deg;
+}
+.handheld .onMap footer {
+  bottom: calc(var(--safe) + 18px);
+}
+.handheld .onMap #prev {
+  display: none;
+}
+.handheld .onMap footer .progress {
+  pointer-events: none;
+}
+.handheld .onMap footer #next {
+  left: 0;
+  translate: 0 0;
+  min-width: 0;
+}
+.handheld #tools {
+  background: #092c2ad9;
+  border: 1px solid #ffffff27;
+  box-shadow: 0 6px 28px #021c2338;
+}
+.handheld #tools button {
+  min-width: 42px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.handheld #tools #light {
+  min-width: 53px;
+}
+.handheld .spot:before {
+  inset: -10px;
+}
+.handheld dialog {
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-bottom: var(--safe);
+}
+.handheld #close {
+  min-height: 44px;
+  min-width: 44px;
+}
+.handheld #caption {
+  top: max(10%, calc(env(safe-area-inset-top) + 52px), 64px);
+}
+.handheld #caption small {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+}
+.handheld #caption button {
+  font-size: 13px;
+  min-height: 40px;
+}
+.handheld #caption h2 {
+  font-size: clamp(25px, 7.4vw, 37px);
+  max-width: 94vw;
+  line-height: 1.1;
+  margin: 5px 0 1px;
+}
+.handheld #compareEstate {
+  margin-left: 12px;
+}
+.handheld #mapOptions {
+  overscroll-behavior: contain;
+}
+.handheld button:hover {
+  transform: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  .handheld #tools {
+    top: auto;
+    right: 50%;
+    bottom: calc(68px + var(--safe));
+    translate: 50% 0;
+    flex-direction: row;
+    gap: clamp(1px, 1vw, 7px);
+    padding: 4px 7px;
+  }
+  .handheld #caption {
+    right: var(--pad);
+  }
+  .handheld #mapSearch,
+  .handheld #north {
+    top: max(66px, calc(env(safe-area-inset-top) + 55px));
+  }
+  .handheld :is(#walk, #mapInfo) {
+    bottom: calc(var(--safe) + 145px);
+  }
+  .handheld #mapButtons {
+    bottom: calc(var(--safe) + 83px);
+  }
+  .handheld .onMap #osm {
+    bottom: max(3px, env(safe-area-inset-bottom));
+  }
+  .handheld .onMap #scale {
+    bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  .handheld dialog:not(.detail) {
+    max-height: 84dvh;
+  }
+}
+@media (max-width: 365px) {
+  .handheld #location {
+    left: calc(50% - 34px);
+    font-size: 13px;
+  }
+  .handheld nav button {
+    min-width: 40px;
+  }
+  .handheld footer #next {
+    gap: 6px;
+    padding: 0 12px;
+  }
+  .handheld footer #next span {
+    font-size: 13px;
+  }
+  .handheld #caption h2 {
+    font-size: 23px;
+  }
+  .handheld #tools {
+    gap: 1px;
+    padding: 2px 4px;
+  }
+  .handheld #caption button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 690px) and (max-aspect-ratio: 1/1) {
+  .handheld :is(#walk, #mapInfo) {
+    bottom: calc(var(--safe) + 79px);
+  }
+  .handheld #mapButtons {
+    bottom: auto;
+    top: calc(max(66px, env(safe-area-inset-top) + 55px) + 87px);
+    flex-direction: row;
+    right: var(--pad);
+    padding: 2px 4px;
+  }
+  .handheld #mapButtons button {
+    min-height: 39px;
+    min-width: 39px;
+  }
+  .handheld #caption {
+    top: max(55px, calc(env(safe-area-inset-top) + 45px));
+  }
+  .handheld #caption small {
+    display: none;
+  }
+  .handheld #tools {
+    bottom: calc(55px + var(--safe));
+  }
+}
+@media (min-aspect-ratio: 1/1) {
+  .handheld {
+    --safe: max(5px, env(safe-area-inset-bottom));
+  }
+  .handheld #location {
+    left: 50%;
+  }
+  .handheld #tools {
+    right: var(--pad);
+    top: 53%;
+    bottom: auto;
+    translate: 0 -50%;
+    flex-direction: column;
+    gap: 1px;
+    padding: 3px 2px;
+  }
+  .handheld #tools button {
+    min-height: min(10dvh, 43px);
+  }
+  .handheld header {
+    top: 3px;
+  }
+  .handheld footer {
+    min-height: 43px;
+  }
+  .handheld #caption {
+    left: var(--pad);
+    top: 17%;
+    max-width: 26vw;
+  }
+  .handheld #caption h2 {
+    font-size: clamp(18px, 3vw, 27px);
+    width: min-content;
+    max-width: 28vw;
+  }
+  .handheld #compareEstate {
+    margin: 0;
+  }
+  .handheld .onMap footer #next,
+  .handheld footer #next {
+    min-height: 42px;
+  }
+  .handheld .onMap footer {
+    bottom: var(--safe);
+  }
+  .handheld #mapButtons {
+    right: var(--pad);
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    flex-direction: column;
+  }
+  .handheld #mapButtons button {
+    min-height: min(10dvh, 44px);
+  }
+  .handheld #walk,
+  .handheld #mapInfo {
+    bottom: calc(55px + var(--safe));
+    left: var(--pad);
+    translate: 0;
+  }
+  .handheld .onMap #scale {
+    left: 52%;
+  }
+  .handheld #mapSearch {
+    top: 55px;
+  }
+  .handheld .onHome footer {
+    width: 33%;
+    left: var(--pad);
+  }
+  .handheld .onHome footer #format span {
+    display: none;
+  }
+  .handheld .onHome #hero {
+    top: 48%;
+  }
+  .handheld #prev {
+    min-height: 42px;
+    min-width: 42px;
+  }
+  .handheld #mapOptions {
+    max-height: calc(100dvh - 127px);
+  }
+}
+@media (max-height: 420px) and (min-aspect-ratio: 1/1) {
+  .handheld #tools {
+    right: 8px;
+  }
+  .handheld #tools #light {
+    min-width: 40px;
+  }
+  .handheld #caption button {
+    font-size: 12px;
+    min-height: 36px;
+  }
+  .handheld #stage {
+    filter: none;
+  }
+  .handheld dialog:not(.detail) {
+    max-height: 97dvh;
+  }
+}

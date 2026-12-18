@@ -184,8 +184,10 @@ export async function createMap(
     area.top = rect(get('#mapSearch')).bottom + 30
     for (const el of [get('#walk'), get('#mapButtons')]) {
       const r = rect(el)
-      if (r.right - r.left > r.bottom - r.top) area.bottom = Math.min(area.bottom, r.top - 40)
-      else area.right = Math.min(area.right, r.left - 30)
+      if (r.right - r.left > r.bottom - r.top) {
+        if (r.bottom < root.clientHeight / 2) area.top = Math.max(area.top, r.bottom + 30)
+        else area.bottom = Math.min(area.bottom, r.top - 40)
+      } else area.right = Math.min(area.right, r.left - 30)
     }
     if (area.bottom < area.top + 55) {
       area.top = Math.min(area.top, root.clientHeight * 0.36)

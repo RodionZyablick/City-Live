@@ -1,4 +1,5 @@
 import { clamp, mix, smooth, viewCamera } from './engine.js'
+import { strawHat, campfire } from './collectibles.js'
 import { meshBuilder, pigment, stride, seeded } from './mesh.js'
 import { roundMesh } from './solids.js'
 
@@ -247,6 +248,7 @@ export function museumGeometry(lite = false, parts = []) {
     box(x, 13.37, z, 0.041, 0.77, 0.041, gilt)
     bud([x, 13.31, z], [0.113, 0.155, 0.113], gilt)
   }
+  strawHat(mesh, lite)
   return finish()
 }
 
@@ -465,6 +467,7 @@ export function columnGeometry(lite = false, parts = []) {
   })
   tube(wreath, 0.034, gilt)
   if (!lite) for (const p of wreath) bud(p, [0.046, 0.058, 0.047], gilt)
+  campfire(mesh, lite)
   return finish()
 }
 
@@ -492,7 +495,7 @@ const surface = `
     vec3 ray=reflect(-view,N);
     float skyReflection=smoothstep(-.38,.33,ray.y+.09*sin(13.*ray.x)+.08*scale);
     surface+=vec3(.24,.32,.42)*skyReflection+.043*(plaster-.5);
-    surface+=night*vec3(.92,.515,.17)*(.46+.54*grain(floor(p*vec3(.53,.34,.57))));
+
     polish=.51;
   } else if(material==5.){
     float fresnel=pow(1.-clamp(dot(view,N),0.,1.),3.);
@@ -505,11 +508,21 @@ const surface = `
   }
   vec3 light=shade*(.94+.18*N.y)*occlusion+tint*(.058+.74*incidence*shadow);
   float specular=pow(max(0.,dot(normalize(view+sun),N)),28.)*polish;
-  light+=night*vec3(.73,.395,.11)*(.55+.45*abs(sin(p.x*1.3)));
-  pixel=vec4(surface*light+specular*tint*shadow,1.);
+  float wash=pow(.5+.5*cos(1.59*face.x),2.)*(1.-smoothstep(.5,10.,p.y));
+  float vertical=(1.-abs(N.y))*(.26+.84*wash);
+  float pedestal=exp(-.21*r)*(.38+.64*max(0.,N.y));
+  light+=night*vec3(1.,.54,.19)*(vertical+pedestal);
+  if(material==5.)light+=night*vec3(.89,.62,.19)*smoothstep(8.,13.,p.y);
+  vec3 glow=vec3(0.);
+  if(material==4.){
+    float lamp=grain(floor(p*vec3(.27,.33,.24)));
+    glow=night*vec3(1.,.62,.25)*(.32+.65*smoothstep(.19,.69,lamp))*(.86+.24*plaster);
+  }
+  pixel=vec4(surface*light+specular*tint*shadow+glow,1.);
 `
 export const museumModel = {
   geometry: museumGeometry,
+  litWindows: true,
   stride,
   mineral: 'float(material==1.||material==2.||material==7.)',
   shadowSpan: 21,

@@ -87,6 +87,26 @@
 - [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Обзорная карта города `content/poltava/city-map.json` (парки, лес, вода, Ворскла и главные улицы) собрана скриптом `scripts/export-city-map.mjs` из OSM 16 декабря 2026 года и тоже распространяется по ODbL 1.0. Линии маршрутов в `places.json` построены пешим профилем OSRM по данным OSM. Производная база `content/poltava/ivanova-hora.json` распространяется по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Из [выгрузки от 14 декабря 2026](https://api.openstreetmap.org/api/0.6/map.json?bbox=34.5627,49.5781,34.5747,49.5851) выбраны 730 объектов. Сохранены контуры и классы, координаты округлены. Для зданий без указанной высоты использованы этажность или ориентир в пять метров. Контур альтанки на карте показан низким основанием. Маркеры привязаны к [альтанке](https://www.openstreetmap.org/way/165189776) и [дому Котляревского](https://www.openstreetmap.org/way/101576227).
 - [Open-Meteo](https://open-meteo.com/) — текущая температура в точке первой достопримечательности.
 
+## Киев, Львов и Одесса
+
+Фото из Wikimedia Commons сохранены в WebP с длинной стороной до 1600 пикселей и миниатюрами. Для экрана применяется кадрирование и цветовое тонирование. Производные версии распространяются по лицензиям оригиналов. Название места ведёт на справочную статью, имя файла ведёт к оригиналу снимка.
+
+| Место | Файл | Автор | Лицензия |
+| --- | --- | --- | --- |
+| Київ · [Золоті ворота](<https://uk.wikipedia.org/wiki/Золоті_ворота_(Київ)>) | [golden-1600.webp](<https://commons.wikimedia.org/wiki/File:Golden_Gate_Kiev_2018_G1.jpg>) | George Chernilevsky | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
+| Київ · [Софія Київська](<https://uk.wikipedia.org/wiki/Софійський_собор_(Київ)>) | [sophia-1600.webp](<https://commons.wikimedia.org/wiki/File:80-391-0151_Kyiv_St.Sophia's_Cathedral_RB_18_2_(cropped).jpg>) | Rbrechko | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Київ · [Михайлівський собор](<https://uk.wikipedia.org/wiki/Михайлівський_Золотоверхий_монастир>) | [michael-1600.webp](<https://commons.wikimedia.org/wiki/File:80-391-9007_Kyiv_St.Michael's_Golden-Domed_Monastery_RB_18_(cropped).jpg>) | Rbrechko | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Львів · [Львівська опера](<https://uk.wikipedia.org/wiki/Львівський_національний_академічний_театр_опери_та_балету_імені_Соломії_Крушельницької>) | [opera-1600.webp](<https://commons.wikimedia.org/wiki/File:Львівський_національний_академічний_театр_опери_та_балету_імені_Соломії_Крушельницької_13.jpg>) | Konstantin Brizhnichenko | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Львів · [Міська ратуша](<https://uk.wikipedia.org/wiki/Львівська_ратуша>) | [hall-1600.webp](<https://commons.wikimedia.org/wiki/File:1_Market_Square%2C_Lviv_(05).jpg>) | Aeou | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Львів · [Домініканський собор](<https://uk.wikipedia.org/wiki/Домініканський_костел_(Львів)>) | [dominican-1600.webp](<https://commons.wikimedia.org/wiki/File:Lwow_Dom.JPG>) | Сергій Криниця (Haidamac) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Одеса · [Одеська опера](<https://uk.wikipedia.org/wiki/Одеський_національний_академічний_театр_опери_та_балету>) | [odesa-1600.webp](<https://commons.wikimedia.org/wiki/File:Украина%2C_Одесса_-_Оперный_театр_04.jpg>) | Alexostrov | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| Одеса · [Потьомкінські сходи](<https://uk.wikipedia.org/wiki/Потьомкінські_сходи>) | [stairs-1600.webp](<https://commons.wikimedia.org/wiki/File:Potěmkinovy_schody.jpg>) | Dezidor | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
+| Одеса · [Воронцовський палац](<https://uk.wikipedia.org/wiki/Воронцовський_палац_(Одеса)>) | [palace-1600.webp](<https://commons.wikimedia.org/wiki/File:Пров._Воронцовський%2C_2_P1250587.jpg>) | Posterrr | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+Карты центров трёх городов и линии прогулок в [content/cities](../content/cities) основаны на выгрузке © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) от 18 декабря 2026 года и распространяются по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Команда `node scripts/export-cities.mjs` получает свежие фрагменты через Overpass, пересобирает слои и маршруты. При обычной сборке сеть для этого не требуется. Неизвестные высоты оценены по этажности или типу здания. Контуры без замкнутой геометрии пропущены.
+
+Сценические предметы, значки находок и эффекты освещения нарисованы кодом. Игровые модели, кадры из аниме и сторонние текстуры для них не использовались.
+
 ## Шрифты и библиотеки
 
 Lora, Manrope и Inter распространяются по SIL OFL 1.1. Шрифты поставляются из пакетов Fontsource. Тексты лицензий включены в [уведомления](../frontend/public/THIRD-PARTY-NOTICES.txt) и в автономную сборку.
