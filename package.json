@@ -5,12 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite frontend",
-    "build": "tsc --noEmit && vite build frontend",
+    "build": "tsc --noEmit && vite build frontend --base=./",
     "test": "node tests/geometry.mjs && node --test tests/*.test.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm test && npm run build",
+    "check": "npm run lint && npm test && npm run build && node --test tests/build/*.test.mjs",
     "model": "node scripts/export-altanka.mjs",
     "standalone": "node scripts/standalone.mjs"
   },

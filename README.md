@@ -1,5 +1,7 @@
 # CityLive · Полтава
 
+[Открыть CityLive на GitHub Pages](https://rodionzyablick.github.io/City-Live/)
+
 Прогулка по Полтаве работает в браузере. Откройте [index.html](index.html) двойным щелчком. Внутри уже есть фотографии, шрифты, 3D-сцена и карта. Для текущей температуры и внешних ссылок нужен интернет.
 
 ## Прогулка
@@ -29,7 +31,7 @@
 | `npm test` | Проверить модели, камеру, маршрут, поиск, фотографии и подписи |
 | `npm run model` | Экспортировать процедурную геометрию в GLB и проверить glTF |
 | `npm run lint` | Проверить код ESLint |
-| `npm run check` | Выполнить lint, тесты и сборку подряд, как в CI |
+| `npm run check` | Выполнить lint, тесты, сборку и проверку путей для GitHub Pages |
 | `npm run format` | Отформатировать код Prettier (`format:check` только проверяет) |
 | `npm run build` | Выполнить проверку TypeScript и собрать сайт в `frontend/dist/` |
 | `npm run standalone` | Пересобрать автономный `index.html` в корне |
@@ -37,6 +39,12 @@
 | `node scripts/export-detail.mjs` | Обновить детали из OpenStreetMap через Overpass. С флагом `--cached` используются сохранённые ответы из `.tools/qa` |
 
 Редактируйте `frontend/src/` и `content/poltava/`. После изменений пересоберите обе версии. На устройствах без WebGL2 используется упрощённая сцена Canvas 2D и плоская карта.
+
+## Публикация
+
+После успешных проверок в `main` GitHub Actions публикует содержимое `frontend/dist/` на GitHub Pages. Повторить публикацию можно через **Actions → CI → Run workflow** с веткой `main`. В настройках **Pages → Source** выбран **GitHub Actions**. Относительные пути позволяют загрузить приложение и ресурсы из `/City-Live/`. Корневой `index.html` остаётся автономной версией для открытия с диска.
+
+## Модель альтанки
 
 Модель из 13 частей хранится в `assets/models/bila-altanka.blend`. Blender находится в `.tools/blender-4.5.17-windows-x64/blender.exe`. После изменения геометрии запустите `npm run model`, чтобы обновить GLB.
 
