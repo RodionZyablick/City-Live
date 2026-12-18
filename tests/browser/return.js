@@ -8,6 +8,10 @@ async page=>{
  await page.waitForTimeout(730)
  const stage=()=>page.locator('#trip').evaluate(el=>el.scrollTop/(el.scrollHeight-el.clientHeight)*3.28)
  const before=await stage()
+ // Keyboard and accessibility clients can center the city button before activation.
+ await page.locator('#location').evaluate(el=>el.scrollIntoView({block:'center'}))
+ await page.waitForTimeout(160)
+ if(Math.abs(await stage()-before)>.001)throw Error('Focusing the header moved the walk '+before+' -> '+await stage())
  await click('#location')
  await click('[data-city=lviv]')
  await click('#toMap')

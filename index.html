@@ -737,12 +737,14 @@ nav,
 i {
   pointer-events: none;
 }
+/* Centering a navigation button for keyboard or assistive input must not
+   scroll the underlying 3D timeline. Keep both bars in the viewport. */
 header,
 footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  position: absolute;
+  position: fixed;
   z-index: 5;
   left: var(--pad);
   right: var(--pad);
