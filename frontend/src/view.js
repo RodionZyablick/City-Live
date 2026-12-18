@@ -397,7 +397,7 @@ function mount(root, city, media) {
     state.id = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(state.id)
   }
-  function go(to) {
+  function go(to, immediate = false) {
     if (panel.open) panel.close()
     if (to === end) loadMap()
     else loadCover(journeyFrame(to, false).scene)
@@ -405,7 +405,7 @@ function mount(root, city, media) {
     cameraId?.()
     // A direct menu jump must never flash through unrelated stops.
     const withinIntro = max(to, p) <= sceneStops[0] + 0.001
-    if (compact.matches || (!withinIntro && abs(to - p) > 0.51) || motion.matches) {
+    if (immediate || compact.matches || (!withinIntro && abs(to - p) > 0.51) || motion.matches) {
       trip.scrollTop = (to / end) * (trip.scrollHeight - trip.clientHeight)
       schedule()
       if (!motion.matches)
@@ -553,7 +553,12 @@ function mount(root, city, media) {
       moveId?.()
       cameraId?.()
       mapController?.pause()
-      if (!open) mapController?.reset()
+      if (!open) {
+        // The hidden timeline can move as the browser focuses controls on a city map.
+        // Restore its last rendered position, accounting for a changed viewport.
+        trip.scrollTop = (p / end) * (trip.scrollHeight - trip.clientHeight)
+        mapController?.reset()
+      }
       schedule()
     },
   })
@@ -1114,7 +1119,7 @@ function mount(root, city, media) {
       if (cityId !== 'poltava') return
       picker.leave()
       const scene = scenes.findIndex((p) => p.id === stop)
-      go(stop === 'map' ? end : (sceneStops[scene] ?? 0))
+      go(stop === 'map' ? end : (sceneStops[scene] ?? 0), true)
     }
     const requested = ['dawn', 'day', 'sunset', 'night'].indexOf(theme)
     lightId?.()
