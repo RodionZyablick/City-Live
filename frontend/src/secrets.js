@@ -1,6 +1,6 @@
-import { objects } from './collectibles.js'
+import { objects as poltavaObjects } from './collectibles.js'
 
-const clues = [
+const poltavaClues = [
   [
     'Біла альтанка',
     'Пара порталів',
@@ -37,7 +37,7 @@ const clues = [
     '<path d="M31 43L41 7M29 16L47 21"/><path d="M14 53Q5 42 22 28Q19 42 29 40L39 27Q41 37 47 39Q54 46 47 53Z" fill="#f8ab45" stroke="#ff764b"/>',
   ],
 ]
-function stamp(i) {
+function stamp(i, clues) {
   return (
     '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="#f4e6c5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
     clues[i][4] +
@@ -45,7 +45,15 @@ function stamp(i) {
   )
 }
 
-export function journal({ $, panelContent, action, visit }) {
+export function journal({
+  $,
+  panelContent,
+  action,
+  visit,
+  objects = poltavaObjects,
+  clues = poltavaClues,
+  city = 'Полтава',
+}) {
   const found = new Set()
   let saved = true
   try {
@@ -62,7 +70,7 @@ export function journal({ $, panelContent, action, visit }) {
   function overview() {
     const intro =
       found.size === objects.length
-        ? 'Усі п’ять відсилок знайдено! Натисніть на трофей, щоб згадати його історію.'
+        ? 'Усі відсилки знайдено! Натисніть на трофей, щоб згадати його історію.'
         : 'У кожній 3D-сцені заховано одну річ. Змінюйте ракурс, наближайте та натискайте на незвичні предмети.'
     const items = objects.map(({ id }, i) => {
       const done = found.has(id)
@@ -70,7 +78,7 @@ export function journal({ $, panelContent, action, visit }) {
         '<button class="clue" data-clue="' +
         i +
         '">' +
-        (done ? stamp(i) : '<b>0' + (i + 1) + '</b>') +
+        (done ? stamp(i, clues) : '<b>0' + (i + 1) + '</b>') +
         '<span><small>' +
         clues[i][0] +
         '</small>' +
@@ -79,7 +87,7 @@ export function journal({ $, panelContent, action, visit }) {
       )
     })
     panelContent(
-      'Полтава · ' + count(),
+      city + ' · ' + count(),
       'Знахідки',
       '<p class="resultCount">' +
         intro +
@@ -94,7 +102,7 @@ export function journal({ $, panelContent, action, visit }) {
     panelContent(
       place + ' · ' + count(),
       done ? title : 'Підказка',
-      (done ? '<div class="reward">' + stamp(i) + '</div>' : '') +
+      (done ? '<div class="reward">' + stamp(i, clues) + '</div>' : '') +
         '<p>' +
         (done ? description : hint) +
         '</p>' +
@@ -105,11 +113,11 @@ export function journal({ $, panelContent, action, visit }) {
         (!done ? action('data-help="' + i + '"', 'Показати вдалий ракурс') : '') +
         action(
           'data-journal',
-          found.size === 5 ? 'Колекцію зібрано!' : 'Усі знахідки · ' + count(),
+          found.size === objects.length ? 'Колекцію зібрано!' : 'Усі знахідки · ' + count(),
         ),
     )
   }
-  target.onclick = () => {
+  function collect() {
     if (current < 0) return
     const id = objects[current].id
     found.add(id)
@@ -127,19 +135,23 @@ export function journal({ $, panelContent, action, visit }) {
     const { front, w, h, f } = view
     const angle = Math.atan2(front[0], front[2])
     // Restrict hits to the exposed side so scenery cannot be clicked through walls.
-    const visible = [
-      night && front[1] > 0.34 && Math.cos(angle) > 0.13,
-      front[2] < -0.36,
-      front[2] < -0.21 || front[0] < -0.77,
-      front[2] > 0.68,
-      front[2] < -0.34 || front[0] < -0.8,
-    ][i]
+    const visible =
+      objects !== poltavaObjects
+        ? Math.cos(angle - object.yaw) > 0.54
+        : [
+            night && front[1] > 0.34 && Math.cos(angle) > 0.13,
+            front[2] < -0.36,
+            front[2] < -0.21 || front[0] < -0.77,
+            front[2] > 0.68,
+            front[2] < -0.34 || front[0] < -0.8,
+          ][i]
     if (!enabled || !visible || z < 1 || x < 14 || x > w - 14 || y < 55 || y > h - 40) {
       target.hidden = true
       current = -1
       return
     }
     current = i
+    target.onclick = collect
     target.hidden = false
     target.dataset.item = object.id
     target.style.left = x + 'px'
@@ -147,7 +159,7 @@ export function journal({ $, panelContent, action, visit }) {
     target.classList.toggle('guided', highlight === i)
     target.classList.toggle('found', found.has(object.id))
     // Project both separate ellipses onto the perspective of the stone terrace.
-    if (i === 0) {
+    if (objects === poltavaObjects && i === 0) {
       rings.forEach((ring, k) => {
         const points = Array.from({ length: 32 }, (_, j) => {
           const t = (j * Math.PI) / 16
@@ -166,6 +178,7 @@ export function journal({ $, panelContent, action, visit }) {
   }
   return {
     count,
+    overview,
     update,
     click(btn) {
       const { journal, clue, look, help } = btn.dataset

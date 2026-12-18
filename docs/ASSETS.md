@@ -105,6 +105,8 @@
 
 Карты центров трёх городов и линии прогулок в [content/cities](../content/cities) основаны на выгрузке © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) от 18 декабря 2026 года и распространяются по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Команда `node scripts/export-cities.mjs` получает свежие фрагменты через Overpass, пересобирает слои и маршруты. При обычной сборке сеть для этого не требуется. Неизвестные высоты оценены по этажности или типу здания. Контуры без замкнутой геометрии пропущены.
 
+Геометрия девяти достопримечательностей построена вручную по фотографиям из таблицы. Для деталей использованы описания [Михайловского собора](https://guide.kyivcity.gov.ua/places/mykhaylivskyy-sobor) и [башни Львовской ратуши](https://lviv.travel/ua/places/attractions/vezha-ratushi). Для Потёмкинской лестницы сверены [общий вид](https://odesa365.omr.gov.ua/en/locations/potyomkinski-sxodi), [число ступеней и маршей](https://usfa.gov.ua/upload/files/2020/11/25/locations_ua_presentation.pdf#page=38) и [изменение ширины](https://www.odesatourism.site/en/stairs-descents/). Пропорции, детали скульптур, окружающие деревья и свет переданы приблизительно.
+
 Сценические предметы, значки находок и эффекты освещения нарисованы кодом. Игровые модели, кадры из аниме и сторонние текстуры для них не использовались.
 
 ## Шрифты и библиотеки

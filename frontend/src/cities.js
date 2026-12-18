@@ -1,13 +1,27 @@
+import { cities } from './monuments/viewer.js'
+import { journal } from './secrets.js'
 import catalog from '../../content/cities/guide.json'
 
-export function cityBrowser({ $, media, thumbnail, link, action, panelContent, onChange, toast }) {
+export function cityBrowser({
+  $,
+  media,
+  thumbnail,
+  link,
+  action,
+  panelContent,
+  onChange,
+  toast,
+  viewer,
+  orbitKey,
+}) {
   const trigger = $('#location'),
     list = $('#cities'),
     page = $('#postcard'),
     plan = $('#cityPlan')
   let active = null,
     index = 0,
-    planView = null
+    planView = null,
+    collection
   const choices = [{ id: 'poltava', name: 'Полтава', thumbnail }, ...catalog]
   list.innerHTML =
     '<small>Міста України</small>' +
@@ -21,7 +35,7 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
           '"><span>' +
           c.name +
           '<small>' +
-          (c.id === 'poltava' ? '3D-прогулянка · 5 місць' : 'Фотопрогулянка · 3 місця') +
+          (c.id === 'poltava' ? '3D-прогулянка · 5 місць' : '3D-прогулянка · 3 місця') +
           '</small></span></button>',
       )
       .join('')
@@ -56,7 +70,17 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
         buttons.length
     ].focus()
   }
+  function showModel() {
+    viewer.enter(cities[active.id][index], media[active.stops[index].photo.thumbnail])
+    $('#cityFinds span').textContent = collection.count().replace(' з ', '/')
+  }
+  $('#cityFinds').onclick = () => collection.overview()
+  $('#cityPhoto').onclick = () => {
+    if (viewer.model) viewer.leave()
+    else showModel()
+  }
   function card(i) {
+    viewer.leave()
     index = i
     planView?.pause()
     $('#cityPlay').hidden = true
@@ -89,6 +113,7 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
           '"></button>',
       )
       .join('')
+    showModel()
     if (!matchMedia('(prefers-reduced-motion:reduce)').matches)
       img.animate(
         [
@@ -98,9 +123,10 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
         { duration: 620, easing: 'ease-out' },
       )
   }
-  function choose(c) {
-    dropdown(false, true)
-    if (active === c) return
+  function choose(c, first) {
+    dropdown(false, !list.hidden)
+    if (active === c && first === undefined) return
+    viewer.leave()
     if ($('#panel').open) $('#panel').close()
     active = c
     planView?.dispose()
@@ -112,7 +138,32 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
     document.title = 'CityLive — ' + $('#location span').textContent
     $('#trip').setAttribute('aria-label', 'Подорож · ' + $('#location span').textContent)
     onChange(!!active)
-    if (active) card(0)
+    if (active) {
+      const objects = cities[c.id].map((m) => m.egg)
+      collection = journal({
+        $,
+        panelContent,
+        action,
+        city: c.name,
+        objects,
+        clues: objects.map(({ title, hint, story, icon }, i) => [
+          c.stops[i].name,
+          title,
+          hint,
+          story,
+          icon,
+        ]),
+        visit(i, hint) {
+          $('#panel').close()
+          card(i)
+          if (hint) viewer.assist(hint)
+        },
+      })
+      if (first === 'map') {
+        index = 0
+        openPlan()
+      } else card(first ?? 0)
+    }
   }
   for (const button of buttons)
     button.onclick = () => choose(catalog.find((c) => c.id === button.dataset.city) ?? null)
@@ -120,7 +171,7 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
     const p = active.stops[index],
       photo = p.photo
     panelContent(
-      active.name + ' · Фотопрогулянка',
+      active.name + ' · 3D-прогулянка',
       p.name,
       '<figure><img alt="' +
         p.name +
@@ -151,26 +202,28 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
   }
   function album() {
     panelContent(
-      'Фотопрогулянка · ' + active.name,
+      '3D-прогулянка · ' + active.name,
       active.title,
       active.stops
         .map((p, i) => action('data-stop="' + i + '"', '0' + (i + 1) + ' · ' + p.name))
         .join('') +
+        action('data-journal', 'Знахідки · ' + collection.count()) +
         action('data-plan', 'Карта міста') +
         action('data-share', 'Скопіювати посилання') +
         action('data-pol', 'До 3D-прогулянки Полтавою') +
-        '<p class="resultCount">Схему прогулянки побудовано за вулицями та доріжками OpenStreetMap. Прохід на місці не перевірено. Висоти будівель у 3D приблизні.</p>' +
+        '<p class="resultCount">3D-моделі створено за фотографіями. Пропорції та оздоблення приблизні. Схему прогулянки побудовано за вулицями та доріжками OpenStreetMap. Прохід на місці не перевірено. Висоти будівель у 3D приблизні.</p>' +
         '<p class="resultCount">Фото з Wikimedia Commons адаптовано для екрана. Автор і ліцензія є в описі кожного місця.</p>',
     )
   }
   async function openPlan() {
     const city = active
+    viewer.leave()
     page.classList.add('plan')
     plan.hidden = false
     $('#cityText small').textContent = 'Карта · ' + city.name
     $('#cityText h2').textContent = 'Оберіть місце'
     $('#cityStory').hidden = true
-    $('#cityNext span').textContent = 'До фото'
+    $('#cityNext span').textContent = 'До моделі'
     $('#cityDots').replaceChildren()
     $('#cityPrev').disabled = false
     if (planView) return planView.open()
@@ -210,22 +263,28 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
     restore(id, stop) {
       const city = catalog.find((c) => c.id === id)
       if (!city) return false
-      choose(city)
-      if (stop === 'map') openPlan()
-      else
-        card(
-          Math.max(
-            0,
-            city.stops.findIndex((p) => p.id === stop),
-          ),
-        )
+      choose(
+        city,
+        stop === 'map'
+          ? 'map'
+          : Math.max(
+              0,
+              city.stops.findIndex((p) => p.id === stop),
+            ),
+      )
       return true
     },
     leave() {
       if (active) choose(null)
     },
+    search(view, night, enabled) {
+      collection.update(index, view, night, enabled)
+    },
     click(btn) {
       if (!active) return false
+      if (collection.click(btn)) return true
+      if (btn.id === 'treasure')
+        $('#cityFinds span').textContent = collection.count().replace(' з ', '/')
       if (btn.hasAttribute('data-pol') || btn.matches('.brand')) choose(null)
       else if (btn.dataset.stop !== undefined) {
         $('#panel').close()
@@ -244,6 +303,17 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
       }
       if (!active) return false
       if (!$('#panel').open) {
+        if (viewer.model) {
+          if (e.key === 'Escape' && viewer.focused) {
+            viewer.reset()
+            return true
+          }
+          if (!e.shiftKey && ['ArrowLeft', 'ArrowRight', '+', '-'].includes(e.key)) {
+            e.preventDefault()
+            orbitKey(e.key)
+            return true
+          }
+        }
         if (e.key === 'ArrowLeft') previous()
         if (e.key === 'ArrowRight') next()
         if (e.key === 'Escape') plan.hidden ? choose(null) : card(index)
@@ -251,6 +321,7 @@ export function cityBrowser({ $, media, thumbnail, link, action, panelContent, o
       return true
     },
     dispose() {
+      viewer.leave()
       abort.abort()
       planView?.dispose()
     },

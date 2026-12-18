@@ -16,6 +16,7 @@ import {
 } from './engine.js'
 import { journal } from './secrets.js'
 import { nightSky, photoLights } from './night.js'
+import { modelViewer } from './monuments/viewer.js'
 import { cityBrowser } from './cities.js'
 import { bindOrbit } from './gestures.js'
 import { matchingPlaces } from './walk.js'
@@ -221,7 +222,19 @@ function mount(root, city, media) {
 
   function update() {
     raf = 0
-    if (!w || !h || picker.active) return
+    if (!w || !h) return
+    if (picker.active) {
+      if (viewer.model) {
+        const { view, search } = viewer.frame(w, h, annotations, panel.open)
+        visible($('#tools'), panel.open ? 0 : 1)
+        stage.style.pointerEvents = 'auto'
+        stage.setAttribute('aria-hidden', 'false')
+        view.minutes = minutesNow
+        render.draw(view, illumination, viewer.model)
+        picker.search(view, time === 3, search)
+      }
+      return
+    }
     if (h === trip.clientHeight && !panel.open)
       p = clamp(trip.scrollTop / max(1, trip.scrollHeight - trip.clientHeight)) * end
     const frame = journeyFrame(p, motion.matches)
@@ -454,21 +467,25 @@ function mount(root, city, media) {
     $('#annotations').setAttribute('aria-pressed', String(annotations))
     schedule()
   }
+  const orbitCamera = () => viewer.camera ?? drag
   function glide(to, duration) {
+    viewer.stop()
     cameraId?.()
-    const initial = { ...drag }
+    const camera = orbitCamera(),
+      initial = { ...camera }
     cameraId = animate(duration, (a) => {
-      for (const key in to) drag[key] = mix(initial[key], to[key], a)
+      for (const key in to) camera[key] = mix(initial[key], to[key], a)
       schedule()
     })
   }
   function reset() {
+    if (viewer.model) return viewer.reset()
     drag.yaw -= 2 * PI * Math.round(drag.yaw / (2 * PI))
     glide({ yaw: 0, tilt: 0, zoom: 1 }, 540)
   }
   $('#reset').onclick = reset
   function zoom(f) {
-    glide({ zoom: clamp(drag.zoom * f, compact.matches ? 0.5 : 0.63, 1.75) }, 260)
+    glide({ zoom: clamp(orbitCamera().zoom * f, compact.matches ? 0.5 : 0.63, 1.75) }, 260)
   }
   $('#closer').onclick = () => zoom(0.85)
   $('#farther').onclick = () => zoom(1 / 0.85)
@@ -481,18 +498,20 @@ function mount(root, city, media) {
     }
   }
   const clearOrbit = bindOrbit(stage, {
-    camera: () => drag,
-    compact: () => compact.matches,
+    camera: orbitCamera,
+    compact: () => compact.matches || !!viewer.model,
     cancel() {
+      viewer.stop()
       moveId?.()
       cameraId?.()
     },
     redraw: schedule,
     coast(delta) {
       if (motion.matches) return
-      const from = drag.yaw
+      const camera = orbitCamera(),
+        from = camera.yaw
       cameraId = animate(360, (a) => {
-        drag.yaw = from + delta * (1 - (1 - Math.sqrt(a)) ** 3)
+        camera.yaw = from + delta * (1 - (1 - Math.sqrt(a)) ** 3)
         schedule()
       })
     },
@@ -541,7 +560,22 @@ function mount(root, city, media) {
   const link = (url, title) =>
     '<a target="_blank" rel="noopener" href="' + url + '">' + title + ' ↗</a>'
   const action = (attr, label) => '<button ' + attr + '>' + label + ' <span>→</span></button>'
+  const viewer = modelViewer({
+    $,
+    animate,
+    schedule,
+    motion,
+    stopCamera() {
+      cameraId?.()
+      clearOrbit()
+    },
+  })
   const picker = cityBrowser({
+    viewer,
+    orbitKey(key) {
+      if (key === '+' || key === '-') zoom(key === '+' ? 0.85 : 1 / 0.85)
+      else glide({ yaw: viewer.camera.yaw + (key === 'ArrowLeft' ? -0.23 : 0.23) }, 190)
+    },
     $,
     media,
     thumbnail: city.locations[0].thumbnail,
@@ -554,6 +588,7 @@ function mount(root, city, media) {
       cameraId?.()
       mapController?.pause()
       if (!open) {
+        if (place) stage.setAttribute('aria-label', place.title + ', інтерактивний 3D-ескіз')
         // The hidden timeline can move as the browser focuses controls on a city map.
         // Restore its last rendered position, accounting for a changed viewport.
         trip.scrollTop = (p / end) * (trip.scrollHeight - trip.clientHeight)
@@ -1219,7 +1254,15 @@ function mount(root, city, media) {
     hour: '2-digit',
     minute: '2-digit',
   })
-  const clock = () => ($('#clock').textContent = fmt.format(new Date()))
+  let minutesNow
+  const clock = () => {
+    const local = fmt.format(new Date())
+    $('#clock').textContent = local
+    const [hours, minutes] = local.split(':').map(Number)
+    const current = hours * 60 + minutes
+    if (minutesNow !== current && viewer.model?.clock) schedule()
+    minutesNow = current
+  }
   clock()
   const timer = setInterval(clock, 15000)
   const controller = new AbortController()

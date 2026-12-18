@@ -535,10 +535,13 @@ function renderGL(canvas, gl, model, shadow) {
   const vao = gl.createVertexArray()
   gl.bindVertexArray(vao)
   const stride = model?.stride ?? 10
-  const vertices = (model?.geometry ?? colonnade)(false)
+  const motion = {}
+  const vertices = model?.isCity
+    ? model.geometry(false, [], motion)
+    : (model?.geometry ?? colonnade)(false)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, motion.sample ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW)
   for (const [i, name] of ['pos', 'normal', 'albedo', 'finish'].entries()) {
     const loc = gl.getAttribLocation(pr, name)
     gl.enableVertexAttribArray(loc)
@@ -557,6 +560,14 @@ function renderGL(canvas, gl, model, shadow) {
   function paint(v, l) {
     gl.useProgram(pr)
     gl.bindVertexArray(vao)
+    if (motion.sample) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+      gl.bufferSubData(
+        gl.ARRAY_BUFFER,
+        motion.offset * Float32Array.BYTES_PER_ELEMENT,
+        motion.sample(v),
+      )
+    }
     if (shadow.light !== l || shadow.program !== pr) {
       gl.activeTexture(gl.TEXTURE1)
       const sun = unit(l.sun)
@@ -572,7 +583,8 @@ function renderGL(canvas, gl, model, shadow) {
       gl.viewport(0, 0, resolution, resolution)
       gl.clear(gl.DEPTH_BUFFER_BIT)
       gl.uniform1i(loc('depthPass'), 1)
-      draw()
+      if (motion.sample) gl.drawArrays(gl.TRIANGLES, 0, motion.offset / stride)
+      else draw()
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.bindTexture(gl.TEXTURE_2D, depthMap)
       gl.uniform1i(loc('depthPass'), 0)
@@ -600,9 +612,13 @@ function softwareRenderer(canvas) {
   const c = canvas.getContext('2d')
   let pixels, depth
   return (model) => {
-    const mesh = (model?.geometry ?? colonnade)(true)
+    const motion = {}
+    const mesh = model?.isCity
+      ? model.geometry(true, [], motion)
+      : (model?.geometry ?? colonnade)(true)
     const stride = model?.stride ?? 10
     return (v, light) => {
+      if (motion.sample) mesh.set(motion.sample(v), motion.offset)
       const { width, height } = canvas
       if (pixels?.width !== width || pixels.height !== height) {
         pixels = c.createImageData(width, height)
@@ -722,7 +738,15 @@ function renderer(canvas, onRestore) {
     },
     draw(view, light, model) {
       if (gl?.isContextLost()) return
-      if (!models.has(model)) models.set(model, prepare(model))
+      if (!models.has(model)) {
+        // Only Poltava crossfades between scenes. Other towns need one mesh at a time.
+        for (const [key, paint] of models) {
+          if (!key?.isCity) continue
+          paint.dispose?.()
+          models.delete(key)
+        }
+        models.set(model, prepare(model))
+      }
       models.get(model)(view, light)
     },
     dispose,
