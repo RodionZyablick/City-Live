@@ -13,7 +13,15 @@ async page=>{
    await page.locator('.progress b',{hasText:String(i+1).padStart(2,'0')}).waitFor()
    if(await page.locator('#map').isVisible()!==(i===12))throw Error('Map at step '+(i+1))
  }
- await page.setViewportSize({width:1360,height:820})
+ // Wait for ResizeObserver to finish restoring the current stop before scrolling.
+ async function resize(width,height){
+   await page.setViewportSize({width,height})
+   await page.waitForFunction(()=>{
+     const canvas=document.querySelector('#model')
+     return canvas&&Math.abs(canvas.width/canvas.height-innerWidth/innerHeight)<.005
+   })
+ }
+ await resize(1360,820)
  for(let i=0;i<stops.length;i++){
    await scroll(i)
    if([4,6,8,10].includes(i)){
@@ -47,7 +55,7 @@ async page=>{
    HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'?null:original.call(this,type,...args)}
  })
  await page.reload()
- await page.setViewportSize({width:390,height:844})
+ await resize(390,844)
  for(const i of [3,5,7,9,11]){
    await scroll(i)
    await snap('flat-stage-'+(i+1))

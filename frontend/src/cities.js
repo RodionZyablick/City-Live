@@ -12,6 +12,7 @@ export function cityBrowser({
   onChange,
   toast,
   viewer,
+  passage,
   orbitKey,
 }) {
   const trigger = $('#location'),
@@ -75,10 +76,11 @@ export function cityBrowser({
     $('#cityFinds span').textContent = collection.count().replace(' з ', '/')
   }
   $('#cityFinds').onclick = () => collection.overview()
-  $('#cityPhoto').onclick = () => {
-    if (viewer.model) viewer.leave()
-    else showModel()
-  }
+  $('#cityPhoto').onclick = () =>
+    passage.change(() => {
+      if (viewer.model) viewer.leave()
+      else showModel()
+    }, 'compare')
   function card(i) {
     viewer.leave()
     index = i
@@ -114,14 +116,6 @@ export function cityBrowser({
       )
       .join('')
     showModel()
-    if (!matchMedia('(prefers-reduced-motion:reduce)').matches)
-      img.animate(
-        [
-          { opacity: 0.4, scale: 1.045 },
-          { opacity: 1, scale: 1 },
-        ],
-        { duration: 620, easing: 'ease-out' },
-      )
   }
   function choose(c, first) {
     dropdown(false, !list.hidden)
@@ -165,8 +159,15 @@ export function cityBrowser({
       } else card(first ?? 0)
     }
   }
+  function switchCity(c) {
+    passage.cancel()
+    dropdown(false, !list.hidden)
+    if (active === c) return
+    $('#panel').close()
+    passage.change(() => choose(c), 'city')
+  }
   for (const button of buttons)
-    button.onclick = () => choose(catalog.find((c) => c.id === button.dataset.city) ?? null)
+    button.onclick = () => switchCity(catalog.find((c) => c.id === button.dataset.city) ?? null)
   function story() {
     const p = active.stops[index],
       photo = p.photo
@@ -241,14 +242,20 @@ export function cityBrowser({
       }
     }
   }
+  function visit(i) {
+    const kind = !plan.hidden ? 'return' : i < index ? 'back' : 'forward'
+    passage.change(() => card(i), kind)
+  }
   function next() {
-    if (!plan.hidden) card(index)
-    else if (index < active.stops.length - 1) card(index + 1)
-    else openPlan()
+    passage.cancel()
+    if (!plan.hidden) visit(index)
+    else if (index < active.stops.length - 1) visit(index + 1)
+    else passage.change(openPlan, 'atlas')
   }
   function previous() {
-    if (!plan.hidden) card(index)
-    else if (index > 0) card(index - 1)
+    passage.cancel()
+    if (!plan.hidden) visit(index)
+    else if (index > 0) visit(index - 1)
   }
   $('#cityPrev').onclick = previous
   $('#cityNext').onclick = next
@@ -285,14 +292,14 @@ export function cityBrowser({
       if (collection.click(btn)) return true
       if (btn.id === 'treasure')
         $('#cityFinds span').textContent = collection.count().replace(' з ', '/')
-      if (btn.hasAttribute('data-pol') || btn.matches('.brand')) choose(null)
+      if (btn.hasAttribute('data-pol') || btn.matches('.brand')) switchCity(null)
       else if (btn.dataset.stop !== undefined) {
         $('#panel').close()
-        card(Number(btn.dataset.stop))
+        visit(Number(btn.dataset.stop))
       } else if (btn.id === 'menu' || btn.hasAttribute('data-album')) album()
       else if (btn.id === 'toMap' || btn.hasAttribute('data-plan')) {
         $('#panel').close()
-        openPlan()
+        if (plan.hidden) passage.change(openPlan, 'atlas')
       }
       return true
     },
@@ -316,7 +323,7 @@ export function cityBrowser({
         }
         if (e.key === 'ArrowLeft') previous()
         if (e.key === 'ArrowRight') next()
-        if (e.key === 'Escape') plan.hidden ? choose(null) : card(index)
+        if (e.key === 'Escape') plan.hidden ? switchCity(null) : visit(index)
       }
       return true
     },

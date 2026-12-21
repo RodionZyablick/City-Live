@@ -216,16 +216,21 @@
 #cityDetail button {
   background: #092737d4;
 }
+#cityPoints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 #cityPoints .spot {
   z-index: 1;
 }
 .cityModel.handheld #cityText {
-  top: max(69px, calc(env(safe-area-inset-top) + 56px));
+  top: max(clamp(60px, 8.5dvh, 92px), calc(env(safe-area-inset-top) + 54px));
 }
 .cityModel.handheld #cityText small {
   font-size: 10px;
 }
-.cityModel.handheld #cityBar {
+.handheld #postcard #cityBar {
   bottom: var(--safe);
 }
 .handheld #cityActions {
@@ -265,21 +270,73 @@
     margin-bottom: 6px;
   }
 }
-@media (max-height: 600px) and (min-aspect-ratio: 1/1) {
+@media (orientation: landscape) and (max-width: 1100px) {
   .cityModel.handheld #cityText {
-    top: 55px;
+    top: calc(54px + env(safe-area-inset-top));
   }
   .cityModel #cityText h2 {
     font-size: clamp(19px, 3.3vw, 28px);
     margin: 3px 0 6px;
   }
-  .cityModel #cityActions {
-    max-width: 31vw;
-    flex-wrap: wrap;
-    gap: 2px 5px;
+  .cityModel.handheld #cityText {
+    width: clamp(148px, 27vw, 280px);
+    right: auto;
   }
-  .cityModel #cityActions #cityStory {
-    margin-right: 18px;
+  .cityModel.handheld #cityText h2 {
+    max-width: 100%;
+    font-size: clamp(17px, 3.2vw, 26px);
+    overflow-wrap: anywhere;
+  }
+  .cityModel.handheld #cityActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .cityModel.handheld #cityActions button {
+    min-height: 39px;
+    font-size: 12px;
+  }
+  .cityModel #cityStory i {
+    display: none;
+  }
+  .cityModel.handheld #cityDetail {
+    max-height: calc(100dvh - 192px);
+    overflow-y: auto;
+    pointer-events: auto;
+  }
+  .handheld #cityDetail button {
+    padding-inline: 8px;
+  }
+  .handheld #postcard.plan #cityText {
+    bottom: calc(72px + var(--safe));
+    right: auto;
+    text-align: left;
+  }
+  .handheld #postcard.plan #cityBar {
+    right: max(30vw, 183px);
+  }
+  .handheld .planTools {
+    top: 49%;
+    gap: 3px;
+  }
+  .handheld #cityPlan a {
+    bottom: var(--safe);
+  }
+  .handheld #cityPlan .planTools button {
+    min-height: min(13dvh, 43px);
+  }
+  .handheld #cityText small {
+    letter-spacing: 0.16em;
+  }
+  .handheld #cities {
+    max-height: calc(100dvh - 74px - env(safe-area-inset-bottom));
+  }
+  .handheld #cities button {
+    padding: 4px 7px;
+  }
+  .handheld #cities img {
+    width: 51px;
+    height: 40px;
   }
   .cityModel #cityActions button:not(#cityStory) {
     min-height: 36px;
@@ -495,5 +552,150 @@
   }
   #postcard.plan:after {
     background: linear-gradient(#0a2537d9, transparent 31%, transparent 70%, #071d2be6);
+  }
+}
+.handheld #cityText small {
+  letter-spacing: 0.16em;
+  color: #ffe4ac;
+}
+.handheld #cityText h2 {
+  text-shadow: 0 2px 14px #05172a88;
+}
+.handheld #cityActions button {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.handheld #cityActions #cityStory {
+  border: 1px solid #fff6;
+  border-radius: 24px;
+  padding: 0 12px;
+  background: #09233466;
+}
+.handheld #cityActions #cityStory i {
+  display: none;
+}
+.handheld #cityDots button {
+  min-width: clamp(28px, 10vw, 44px);
+}
+.handheld #cityDots button:before {
+  width: clamp(18px, 7vw, 30px);
+  transition: background 0.4s;
+}
+.handheld #cityDots button[aria-pressed='true']:before {
+  background: #ffdc98;
+}
+.handheld #cityBar button {
+  white-space: nowrap;
+}
+@media (orientation: portrait) {
+  .handheld #postcard.plan #cityBar {
+    bottom: calc(18px + var(--safe));
+  }
+  .handheld #postcard.plan #cityText {
+    bottom: calc(74px + var(--safe));
+    text-align: center;
+  }
+  .handheld #cityPlan a {
+    bottom: var(--safe);
+    right: 50%;
+    translate: 50% 0;
+    white-space: nowrap;
+  }
+  .cityModel.handheld #cityActions {
+    justify-content: flex-start;
+    gap: clamp(4px, 1.7vw, 10px);
+  }
+  .cityModel.handheld #cityActions button {
+    min-height: 42px;
+  }
+  .cityModel.handheld #cityDetail {
+    max-height: 27dvh;
+    overflow: auto;
+    pointer-events: auto;
+  }
+  .cityModel.handheld #cityDetail button {
+    min-height: 36px;
+  }
+  .handheld #cityBar #cityPlay {
+    padding: 0 10px;
+  }
+  .handheld #cityNext {
+    gap: 6px;
+    padding: 0 12px;
+  }
+}
+@media (max-width: 340px) {
+  .handheld #cityBar #cityPlay,
+  .handheld #cityBar #cityNext {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .handheld #cityActions button:not(#cityStory) {
+    padding: 0 7px;
+    min-width: 43px;
+  }
+  .handheld #cityActions #cityStory {
+    padding: 0 8px;
+  }
+  .handheld #cityActions button {
+    font-size: 12px;
+  }
+  .handheld #cityFinds svg {
+    width: 14px;
+  }
+  .handheld #postcard #cityText h2 {
+    font-size: clamp(20px, 6.8vw, 23px);
+  }
+  .handheld #postcard.plan #cityText small {
+    font-size: 11px;
+  }
+  .handheld #cities button {
+    padding-inline: 4px;
+    gap: 7px;
+  }
+  .handheld #cities button small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 304px) {
+  .handheld #cityNext i {
+    display: none;
+  }
+}
+.handheld #postcard.plan #cityText small {
+  background: #062634d6;
+  display: inline-block;
+  border-radius: 14px;
+  padding: 5px 10px;
+  color: #fff;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  .handheld.cityModel #cityBar {
+    right: calc(var(--pad) + 52px);
+  }
+  .handheld #frame #tools {
+    right: max(8px, env(safe-area-inset-right));
+  }
+}
+@media (orientation: portrait) and (max-height: 560px) {
+  .handheld.cityModel #cityText small {
+    display: none;
+  }
+  .handheld #postcard #cityText h2 {
+    margin: 0 0 6px;
+  }
+  .handheld.cityModel #cityText {
+    top: max(57px, calc(env(safe-area-inset-top) + 51px));
+  }
+  .handheld #postcard #cityActions button {
+    min-height: 38px;
+  }
+  .handheld #postcard #cityText h2 {
+    font-size: clamp(20px, 6.2vw, 26px);
+  }
+  .handheld #postcard #cityDetail {
+    font-size: 12px;
   }
 }

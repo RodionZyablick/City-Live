@@ -5,16 +5,17 @@ import { odesa } from './odesa.js'
 
 export const cities = { kyiv, lviv, odesa }
 
-export function cityPose(model, camera, w, h) {
+export function cityPose(model, camera, w, h, compact = false) {
   const { yaw, tilt, zoom, focus, target, distance } = camera
   const portrait = w < h
   const scale = Math.min(w, h)
   const lens = scale * 1.38
-  const home =
-    Math.max(
-      (lens * model.size) / (w * 0.92),
-      (lens * model.height) / (h * (portrait ? 0.665 : 0.713)),
-    ) + 1
+  const home = compact
+    ? model.size * 1.5 + 1
+    : Math.max(
+        (lens * model.size) / (w * 0.92),
+        (lens * model.height) / (h * (portrait ? 0.665 : 0.713)),
+      ) + 1
   const aim = [0, model.center, 0].map((v, i) => mix(v, target[i], focus))
   const shift = [
     portrait ? 0 : Math.min(w * 0.064, h * 0.112),
@@ -32,7 +33,7 @@ export function cityPose(model, camera, w, h) {
   )
 }
 
-export function modelViewer({ $, animate, schedule, motion, stopCamera }) {
+export function modelViewer({ $, animate, schedule, motion, stopCamera, compact }) {
   const trip = $('#trip'),
     detail = $('#cityDetail'),
     spin = $('#citySpin'),
@@ -152,16 +153,17 @@ export function modelViewer({ $, animate, schedule, motion, stopCamera }) {
     assist(egg) {
       inspect(['Пошук знахідки', egg.point, egg.yaw, 6.25, egg.hint, egg.tilt])
     },
-    frame(w, h, annotations, panelOpen) {
+    frame(w, h, annotations, panelOpen, draw) {
       if (spinning && !panelOpen) {
         const now = performance.now()
         camera.yaw += Math.min(65, now - lastTime) * 0.00028
         lastTime = now
         schedule()
       }
-      const view = cityPose(model, camera, w, h)
+      const view = cityPose(model, camera, w, h, compact.matches)
       view.elapsed = motion.matches ? 0 : (performance.now() - entered) / 1000
       if (!motion.matches && !panelOpen && view.elapsed < 4.8) schedule()
+      draw(view)
       const used = []
       const [tx, ty] = view.project(model.egg.point)
       for (const [i, button] of Array.from(points.children).entries()) {

@@ -16,7 +16,9 @@ import {
 } from './engine.js'
 import { journal } from './secrets.js'
 import { nightSky, photoLights } from './night.js'
-import { modelViewer } from './monuments/viewer.js'
+import { sceneTransitions } from './transitions.js'
+import { composeCamera, modelArea, silhouette } from './framing.js'
+import { cityPose, modelViewer } from './monuments/viewer.js'
 import { cityBrowser } from './cities.js'
 import { bindOrbit } from './gestures.js'
 import { matchingPlaces } from './walk.js'
@@ -69,9 +71,10 @@ function mount(root, city, media) {
     map = $('#map'),
     stage = $('#stage')
   const drawSky = nightSky($('#nightSky'))
-  const render = renderer($('#model'), schedule)
+  const outlines = new Map()
+  const render = renderer($('#model'), schedule, measure)
   const compact = matchMedia(
-    '(max-width:740px), (max-width:1000px) and (max-height:530px), (max-width:1100px) and (pointer:coarse)',
+    '(max-width:820px), (max-width:1050px) and (max-height:600px), (max-width:1100px) and (pointer:coarse)',
   )
   const motion = matchMedia('(prefers-reduced-motion:reduce)')
   $('#walk img').src = media[city.locations[1].thumbnail]
@@ -103,6 +106,7 @@ function mount(root, city, media) {
     lightId,
     cameraId,
     detailIndex,
+    entry = null,
     annotations = true
   // Preserve the numbering of the original walk and the city guide.
   const sights = [
@@ -120,6 +124,45 @@ function mount(root, city, media) {
     architecturePose(museumModel),
     architecturePose(columnModel),
   ]
+  function measure(model, vertices, end) {
+    const rest = { zoom: 1, yaw: 0, tilt: 0, focus: 0, distance: 1, target: [0, 0, 0] }
+    const i = models.indexOf(model)
+    const neutral = model?.isCity
+      ? cityPose(model, rest, 390, 844, true)
+      : poses[i](
+          i === 0 ? sceneStops[0] : 1,
+          rest,
+          { t: 0, point: [0, 0, 0], angle: 0 },
+          390,
+          844,
+          true,
+        )
+    outlines.set(model, silhouette(neutral, vertices, model?.stride ?? 10, end))
+  }
+  let captionBounds
+  function compose(view, model) {
+    if (!compact.matches) return
+    const city = model?.isCity
+    if (!city && !interactive) return
+    const area = modelArea(
+      w,
+      h,
+      $(city ? '#cityText' : '#caption'),
+      $('#tools'),
+      $(city ? '#cityBar' : 'footer'),
+    )
+    if (city) {
+      // The description replaces a shorter row of buttons. Ease the framing
+      // with the same camera flight, in both directions.
+      const camera = viewer.camera
+      if (captionBounds?.camera !== camera || captionBounds.w !== w || captionBounds.h !== h) {
+        captionBounds = { camera, w, h, overview: area.top, detail: area.top }
+      }
+      captionBounds[viewer.focused ? 'detail' : 'overview'] = area.top
+      area.top = mix(captionBounds.overview, captionBounds.detail, camera.focus)
+    }
+    composeCamera(view, outlines.get(model), area, city ? viewer.camera.focus : focus.t, !city)
+  }
   const buttonLabels = [
     'До альтанки',
     'До садиби',
@@ -225,12 +268,13 @@ function mount(root, city, media) {
     if (!w || !h) return
     if (picker.active) {
       if (viewer.model) {
-        const { view, search } = viewer.frame(w, h, annotations, panel.open)
         visible($('#tools'), panel.open ? 0 : 1)
         stage.style.pointerEvents = 'auto'
         stage.setAttribute('aria-hidden', 'false')
-        view.minutes = minutesNow
-        render.draw(view, illumination, viewer.model)
+        const { view, search } = viewer.frame(w, h, annotations, panel.open, (camera) => {
+          camera.minutes = minutesNow
+          render.draw(camera, illumination, viewer.model, compose)
+        })
         picker.search(view, time === 3, search)
       }
       return
@@ -246,9 +290,23 @@ function mount(root, city, media) {
       if (p >= sceneStops[scene] - 0.13) loadCover(scene + 1)
     }
     selectScene(scene)
-    const view = poses[scene](t, drag, focus, w, h, motion.matches)
-    if (compact.matches && active)
-      view.shift[1] += (1 - focus.t) * (w / h < 0.94 ? min(h * 0.045, 32) : -min(h * 0.033, 16))
+    // A short orbit settles into the user's saved camera. It never mutates
+    // their yaw or zoom when they return to a landmark.
+    const a = entry?.amount ?? 0
+    const dolly =
+      entry && active && !motion.matches
+        ? {
+            yaw: drag.yaw - 0.24 * a * entry.direction,
+            tilt: drag.tilt + 0.09 * a,
+            zoom: drag.zoom * (1 + 0.14 * a),
+          }
+        : drag
+    const view = poses[scene](t, dolly, focus, w, h, motion.matches)
+    $('#frame').classList.toggle('onMap', mapOpacity === 1)
+    $('#frame').classList.toggle('onHome', index === 0)
+    $('#story').hidden = scene > 0 && !active
+    $('#exploreEstate').hidden = scene === 0 || active
+    $('#compareEstate').hidden = scene !== 1 || !active
     if (time === 3)
       $('#nightSky').style.transform = motion.matches
         ? 'none'
@@ -256,7 +314,7 @@ function mount(root, city, media) {
     const cover = covers[frame.photo]?.naturalWidth ? frame.cover : 0
     const heroOpacity = scene === 0 && ready ? 1 - fade : 0
     if (mapOpacity < 1 && cover < 1 && heroOpacity < 1)
-      render.draw(view, illumination, models[scene])
+      render.draw(view, illumination, models[scene], compose)
     if (scene === 0) {
       const crop = photoFrame(motion.matches ? 0 : t, w, h)
       photo.style.transform =
@@ -293,9 +351,6 @@ function mount(root, city, media) {
       $('#caption'),
       panel.open && detailIndex !== undefined ? 0 : frame.caption * (1 - focus.t),
     )
-    $('#story').hidden = scene > 0 && !active
-    $('#exploreEstate').hidden = scene === 0 || active
-    $('#compareEstate').hidden = scene !== 1 || !active
     visible($('#tools'), active && !panel.open ? 1 : 0)
     visible($('#spots'), active && annotations && !panel.open ? 1 - focus.t : 0)
     stage.style.pointerEvents = active ? 'auto' : 'none'
@@ -345,9 +400,7 @@ function mount(root, city, media) {
     const nextText = compact.matches && index < 3 ? 'До альтанки' : label
     $('#next span').textContent = nextText
     $('#next').setAttribute('aria-label', nextText)
-    $('#frame').classList.toggle('onMap', mapVisible)
     $('#frame').classList.toggle('onModel', active)
-    $('#frame').classList.toggle('onHome', index === 0)
     $('#format span').textContent =
       mapOpacity > 0.65
         ? 'Джерела'
@@ -410,7 +463,16 @@ function mount(root, city, media) {
     state.id = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(state.id)
   }
+  const passage = sceneTransitions($, motion, () => {
+    cancelAnimationFrame(raf)
+    update()
+  })
+  trip.addEventListener('click', passage.flush, true)
+  let arrival
   function go(to, immediate = false) {
+    passage.cancel()
+    arrival?.()
+    entry = null
     if (panel.open) panel.close()
     if (to === end) loadMap()
     else loadCover(journeyFrame(to, false).scene)
@@ -419,13 +481,23 @@ function mount(root, city, media) {
     // A direct menu jump must never flash through unrelated stops.
     const withinIntro = max(to, p) <= sceneStops[0] + 0.001
     if (immediate || compact.matches || (!withinIntro && abs(to - p) > 0.51) || motion.matches) {
-      trip.scrollTop = (to / end) * (trip.scrollHeight - trip.clientHeight)
-      schedule()
-      if (!motion.matches)
-        $('#frame').animate([{ opacity: 0.35 }, { opacity: 1 }], {
-          duration: 290,
-          easing: 'ease-out',
-        })
+      const direction = to < p ? -1 : 1
+      const kind = to === end ? 'atlas' : p === end ? 'return' : direction < 0 ? 'back' : 'forward'
+      const jump = () => {
+        p = to
+        trip.scrollTop = (to / end) * (trip.scrollHeight - trip.clientHeight)
+        if (!immediate && !motion.matches && sceneStops.includes(to)) {
+          entry = { direction, amount: 1 }
+          arrival = animate(1280, (a) => {
+            if (entry) entry.amount = 1 - a
+            if (a === 1) entry = null
+            schedule()
+          })
+        }
+        schedule()
+      }
+      if (immediate) jump()
+      else passage.change(jump, kind)
       return
     }
     const start = trip.scrollTop / max(1, trip.scrollHeight - trip.clientHeight)
@@ -471,6 +543,8 @@ function mount(root, city, media) {
   function glide(to, duration) {
     viewer.stop()
     cameraId?.()
+    arrival?.()
+    entry = null
     const camera = orbitCamera(),
       initial = { ...camera }
     cameraId = animate(duration, (a) => {
@@ -501,6 +575,14 @@ function mount(root, city, media) {
     camera: orbitCamera,
     compact: () => compact.matches || !!viewer.model,
     cancel() {
+      passage.cancel()
+      if (entry) {
+        arrival?.()
+        drag.yaw -= 0.24 * entry.amount * entry.direction
+        drag.tilt += 0.09 * entry.amount
+        drag.zoom *= 1 + 0.14 * entry.amount
+        entry = null
+      }
       viewer.stop()
       moveId?.()
       cameraId?.()
@@ -561,6 +643,7 @@ function mount(root, city, media) {
     '<a target="_blank" rel="noopener" href="' + url + '">' + title + ' ↗</a>'
   const action = (attr, label) => '<button ' + attr + '>' + label + ' <span>→</span></button>'
   const viewer = modelViewer({
+    compact,
     $,
     animate,
     schedule,
@@ -571,6 +654,7 @@ function mount(root, city, media) {
     },
   })
   const picker = cityBrowser({
+    passage,
     viewer,
     orbitKey(key) {
       if (key === '+' || key === '-') zoom(key === '+' ? 0.85 : 1 / 0.85)
@@ -584,6 +668,8 @@ function mount(root, city, media) {
     panelContent,
     toast,
     onChange(open) {
+      arrival?.()
+      entry = null
       moveId?.()
       cameraId?.()
       mapController?.pause()
@@ -1147,6 +1233,7 @@ function mount(root, city, media) {
     })
   }
   function restoreLink() {
+    passage.cancel()
     const [cityId, stop, theme] = location.hash.slice(1).split('/')
     if (!cityId) return
     if (panel.open) panel.close()
@@ -1305,6 +1392,9 @@ function mount(root, city, media) {
   return () => {
     compact.removeEventListener('change', resize)
     trip.removeEventListener('pointerdown', cancelScroll)
+    trip.removeEventListener('click', passage.flush, true)
+    passage.cancel()
+    arrival?.()
     observer.disconnect()
     moveId?.()
     focusId?.()

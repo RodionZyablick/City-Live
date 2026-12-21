@@ -264,12 +264,17 @@ function viewCamera(yaw, tilt, radius, target, w, h, shift = [0, 0], f = min(h *
   const right = [cos(yaw), 0, -sin(yaw)],
     up = cross(front, right)
   const eye = add(target, mul(front, radius))
+  const camera = { shift, front, right, up, eye, f, w, h, project }
   function project(p) {
     const q = sub(p, eye),
       z = -dot(q, front)
-    return [w / 2 + (dot(q, right) * f) / z + shift[0], h / 2 - (dot(q, up) * f) / z + shift[1], z]
+    return [
+      w / 2 + (dot(q, right) * camera.f) / z + shift[0],
+      h / 2 - (dot(q, up) * camera.f) / z + shift[1],
+      z,
+    ]
   }
-  return { shift, front, right, up, eye, f, w, h, project }
+  return camera
 }
 
 export function blendLight(from, to, t) {
@@ -351,7 +356,7 @@ function createShadowMap(gl, compact) {
   return { framebuffer, resolution, depthMap, density }
 }
 
-function renderGL(canvas, gl, model, shadow) {
+function renderGL(canvas, gl, model, shadow, measure) {
   const { framebuffer, resolution, depthMap } = shadow
   const pr = gl.createProgram()
   function compile(type, source) {
@@ -539,6 +544,7 @@ function renderGL(canvas, gl, model, shadow) {
   const vertices = model?.isCity
     ? model.geometry(false, [], motion)
     : (model?.geometry ?? colonnade)(false)
+  measure(model, vertices, motion.offset)
   const buffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, vertices, motion.sample ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW)
@@ -608,7 +614,7 @@ function renderGL(canvas, gl, model, shadow) {
 }
 // The Canvas fallback uses reciprocal depth at every pixel. Sorting entire
 // faces by their centres made tall walls cover their own windows at an angle.
-function softwareRenderer(canvas) {
+function softwareRenderer(canvas, measure) {
   const c = canvas.getContext('2d')
   let pixels, depth
   return (model) => {
@@ -617,6 +623,7 @@ function softwareRenderer(canvas) {
       ? model.geometry(true, [], motion)
       : (model?.geometry ?? colonnade)(true)
     const stride = model?.stride ?? 10
+    measure(model, mesh, motion.offset)
     return (v, light) => {
       if (motion.sample) mesh.set(motion.sample(v), motion.offset)
       const { width, height } = canvas
@@ -687,7 +694,7 @@ function softwareRenderer(canvas) {
     }
   }
 }
-function renderer(canvas, onRestore) {
+function renderer(canvas, onRestore, measure) {
   const models = new Map()
   const compact = canvas.clientWidth < 640
   let gl = canvas.getContext('webgl2', { antialias: true, alpha: true })
@@ -716,7 +723,7 @@ function renderer(canvas, onRestore) {
     if (gl) {
       try {
         shadow ??= createShadowMap(gl, compact)
-        return renderGL(canvas, gl, model, shadow)
+        return renderGL(canvas, gl, model, shadow, measure)
       } catch (error) {
         console.warn(error)
         // Once a canvas has a GL context it cannot also acquire a 2D one.
@@ -727,7 +734,7 @@ function renderer(canvas, onRestore) {
         gl = null
       }
     }
-    software ??= softwareRenderer(canvas)
+    software ??= softwareRenderer(canvas, measure)
     return software(model)
   }
   canvas.addEventListener('webglcontextlost', lost)
@@ -736,7 +743,7 @@ function renderer(canvas, onRestore) {
     get canvas() {
       return canvas
     },
-    draw(view, light, model) {
+    draw(view, light, model, compose) {
       if (gl?.isContextLost()) return
       if (!models.has(model)) {
         // Only Poltava crossfades between scenes. Other towns need one mesh at a time.
@@ -747,6 +754,7 @@ function renderer(canvas, onRestore) {
         }
         models.set(model, prepare(model))
       }
+      compose?.(view, model)
       models.get(model)(view, light)
     },
     dispose,
