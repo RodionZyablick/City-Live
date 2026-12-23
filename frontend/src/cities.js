@@ -72,7 +72,7 @@ export function cityBrowser({
     ].focus()
   }
   function showModel() {
-    viewer.enter(cities[active.id][index], media[active.stops[index].photo.thumbnail])
+    viewer.enter(cities[active.id][index])
     $('#cityFinds span').textContent = collection.count().replace(' з ', '/')
   }
   $('#cityFinds').onclick = () => collection.overview()
@@ -261,6 +261,9 @@ export function cityBrowser({
   $('#cityNext').onclick = next
   $('#cityStory').onclick = story
   return {
+    get cityId() {
+      return active?.id ?? 'poltava'
+    },
     get active() {
       return !!active
     },

@@ -5,12 +5,12 @@ import { odesa } from './odesa.js'
 
 export const cities = { kyiv, lviv, odesa }
 
-export function cityPose(model, camera, w, h, compact = false) {
+export function cityPose(model, camera, w, h, fitToControls = false) {
   const { yaw, tilt, zoom, focus, target, distance } = camera
   const portrait = w < h
   const scale = Math.min(w, h)
   const lens = scale * 1.38
-  const home = compact
+  const home = fitToControls
     ? model.size * 1.5 + 1
     : Math.max(
         (lens * model.size) / (w * 0.92),
@@ -33,7 +33,7 @@ export function cityPose(model, camera, w, h, compact = false) {
   )
 }
 
-export function modelViewer({ $, animate, schedule, motion, stopCamera, compact }) {
+export function modelViewer({ $, animate, schedule, motion, stopCamera }) {
   const trip = $('#trip'),
     detail = $('#cityDetail'),
     spin = $('#citySpin'),
@@ -107,7 +107,7 @@ export function modelViewer({ $, animate, schedule, motion, stopCamera, compact 
     $('#cityPhoto').textContent = '3D'
     $('#cityPhoto').setAttribute('aria-pressed', 'true')
   }
-  function enter(spec, photo) {
+  function enter(spec) {
     if (model) leave()
     name = $('#cityText h2').textContent
     label = $('#cityText small').textContent
@@ -115,7 +115,6 @@ export function modelViewer({ $, animate, schedule, motion, stopCamera, compact 
     entered = performance.now()
     trip.classList.add('cityModel')
     $('#stage').setAttribute('aria-label', name + ', інтерактивна 3D-модель')
-    $('#cityMist').src = photo
     $('#cityPhoto').textContent = 'Фото'
     $('#cityPhoto').setAttribute('aria-pressed', 'false')
     points.replaceChildren(
@@ -160,8 +159,8 @@ export function modelViewer({ $, animate, schedule, motion, stopCamera, compact 
         lastTime = now
         schedule()
       }
-      const view = cityPose(model, camera, w, h, compact.matches)
-      view.elapsed = motion.matches ? 0 : (performance.now() - entered) / 1000
+      const view = cityPose(model, camera, w, h, true)
+      view.elapsed = motion.matches ? 0 : Math.min(4.8, (performance.now() - entered) / 1000)
       if (!motion.matches && !panelOpen && view.elapsed < 4.8) schedule()
       draw(view)
       const used = []

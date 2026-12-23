@@ -67,12 +67,10 @@
 #trip.cityModel
   #frame
   > :not(header, #postcard, #panel, #toast, #stage, #sky, #shade, #tools, #treasure),
-#cityMist,
 .cityModel #postcard > img,
 .cityModel #postcard:after,
 #postcard.plan #cityActions,
 #trip:not(.cityModel) :is(#citySpin, #cityFinds),
-#trip.cityModel #sky :is(#cityBackdrop, #garden, #square, #horizon),
 .inCity #like {
   display: none !important;
 }
@@ -138,24 +136,6 @@
 }
 .cityModel :is(#stage, #model) {
   touch-action: none;
-}
-.cityModel #sky {
-  background: linear-gradient(165deg, #1e485b, #b5c5b9 47%, #517377 64%, #132b33);
-}
-.cityModel #sky[data-time='3'] {
-  background: linear-gradient(#0d1a38, #244662 58%, #101e30);
-}
-.cityModel #sky #cityMist {
-  display: block !important;
-  object-fit: cover;
-  width: 100%;
-  height: 100%;
-  filter: blur(18px) saturate(0.8);
-  transform: scale(1.15);
-  opacity: 0.52;
-}
-.cityModel #sky[data-time='3'] #cityMist {
-  opacity: 0.2;
 }
 #trip.cityModel #frame #shade {
   background:

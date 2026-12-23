@@ -1,3 +1,5 @@
+import { indexedMesh, vertexStream, vertexBytes } from './gpu-mesh.js'
+
 const { PI, sin, cos, hypot, min, max, abs } = Math
 const clamp = (n, a = 0, b = 1) => max(a, min(b, n))
 const mix = (a, b, t) => a + (b - a) * t
@@ -356,8 +358,7 @@ function createShadowMap(gl, compact) {
   return { framebuffer, resolution, depthMap, density }
 }
 
-function renderGL(canvas, gl, model, shadow, measure) {
-  const { framebuffer, resolution, depthMap } = shadow
+function createProgram(gl, model) {
   const pr = gl.createProgram()
   function compile(type, source) {
     const shader = gl.createShader(type)
@@ -370,9 +371,12 @@ function renderGL(canvas, gl, model, shadow, measure) {
   // Light-space coordinates depend only on the sun, so an orbit reuses the depth map.
   const lightSpace = `
     uniform vec3 sun, lightRight, lightUp;
+    uniform float shadowSpan;
+    uniform highp vec3 lamps[24];
+    uniform bool glowPass;
     vec3 projectLight(vec3 point) {
       vec3 q=point-vec3(0.,4.,0.);
-      return vec3(dot(q,lightRight),dot(q,lightUp),-dot(q,sun))/${(model?.shadowSpan ?? 9.5).toFixed(2)};
+      return vec3(dot(q,lightRight),dot(q,lightUp),-dot(q,sun))/shadowSpan;
     }
   `
   compile(
@@ -380,6 +384,7 @@ function renderGL(canvas, gl, model, shadow, measure) {
     `#version 300 es
     ${lightSpace}
     uniform vec2 shift;
+    uniform float focalPixels;
     in vec3 pos,normal,albedo;
     in vec2 finish;
     uniform vec3 eye,front,right,up,scale;
@@ -387,12 +392,18 @@ function renderGL(canvas, gl, model, shadow, measure) {
     out vec3 n,p,c;
     flat out float material;
     void main(){
-      p=pos; n=normal; c=albedo*finish.x; material=finish.y;
+      p=pos; n=normal; c=albedo*(finish.x/128.); material=finish.y;
       if(depthPass){
         gl_Position=vec4(projectLight(pos),1.);
         return;
       }
       vec3 v=pos-eye;
+      if(glowPass){
+        v=lamps[gl_VertexID]-eye;
+        // Project just in front of the glass. Solid walls still occlude the halo.
+        v-=normalize(v)*.21;
+        gl_PointSize=clamp(focalPixels*2.7/max(.2,-dot(front,v)),2.,128.);
+      }
       float z=-dot(front,v);
       gl_Position=vec4(dot(v,right)*scale.x+shift.x*z,dot(v,up)*scale.y+shift.y*z,z*1.002-.4,z);
     }`,
@@ -407,6 +418,7 @@ function renderGL(canvas, gl, model, shadow, measure) {
     flat in float material;
     uniform vec3 tint,shade,eye;
     uniform float night;
+    uniform int lampCount;
     uniform bool depthPass;
     uniform sampler2D inscription;
     uniform sampler2DShadow sunlight;
@@ -417,11 +429,15 @@ function renderGL(canvas, gl, model, shadow, measure) {
       vec3 coord=projectLight(p+.014*N)*.5+.5;
       coord.z-=.00039+.00048*(1.-incidence);
       vec2 texel=1./vec2(textureSize(sunlight,0));
-      float lit=0.;
-      for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-        lit+=texture(sunlight,coord+vec3(vec2(i,j)*texel*1.25,0.));
-      }
-      return lit/9.;
+      // Four bilinear depth comparisons reproduce a 3x3 tent filter.
+      vec2 f=fract(coord.xy/texel+.5);
+      vec2 a=3.-2.*f,b=1.+2.*f;
+      vec2 lo=((-1.+f)/a-f)*texel;
+      vec2 hi=(1.+f/b-f)*texel;
+      return (a.x*a.y*texture(sunlight,coord+vec3(lo,0.))
+             +b.x*a.y*texture(sunlight,coord+vec3(hi.x,lo.y,0.))
+             +a.x*b.y*texture(sunlight,coord+vec3(lo.x,hi.y,0.))
+             +b.x*b.y*texture(sunlight,coord+vec3(hi,0.)))/16.;
     }
     float grain(vec3 tile){
       vec3 cell=fract(tile*vec3(.1031,.1030,.0973));
@@ -436,6 +452,13 @@ function renderGL(canvas, gl, model, shadow, measure) {
     }
     void main(){
       if(depthPass){ pixel=vec4(1.);return; }
+      if(glowPass){
+        vec2 d=gl_PointCoord-.5;
+        float r2=dot(d,d);
+        float halo=.49*exp(-29.*r2)+.6*exp(-250.*r2);
+        pixel=vec4(vec3(1.,.55,.17)*night*halo,0.);
+        return;
+      }
       vec3 N=normalize(n);
       vec3 view=normalize(eye-p);
       float r=length(p.xz);
@@ -526,6 +549,14 @@ function renderGL(canvas, gl, model, shadow, measure) {
   )
   gl.linkProgram(pr)
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr))
+  return pr
+}
+function renderGL(canvas, gl, model, shadow, measure) {
+  const { framebuffer, resolution, depthMap } = shadow
+  // All nine city stops share the same shaders and vary only by uniforms.
+  const pr = model?.isCity
+    ? (shadow.cityProgram ??= createProgram(gl, model))
+    : createProgram(gl, model)
   gl.useProgram(pr)
   let letteringTexture
   if (!model) {
@@ -537,22 +568,38 @@ function renderGL(canvas, gl, model, shadow, measure) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lettering)
     gl.generateMipmap(gl.TEXTURE_2D)
   }
-  const vao = gl.createVertexArray()
-  gl.bindVertexArray(vao)
   const stride = model?.stride ?? 10
   const motion = {}
   const vertices = model?.isCity
     ? model.geometry(false, [], motion)
     : (model?.geometry ?? colonnade)(false)
   measure(model, vertices, motion.offset)
-  const buffer = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, motion.sample ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW)
-  for (const [i, name] of ['pos', 'normal', 'albedo', 'finish'].entries()) {
-    const loc = gl.getAttribLocation(pr, name)
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, i === 3 ? stride - 9 : 3, gl.FLOAT, false, stride * 4, i * 12)
+  const packed = indexedMesh(vertices, stride, motion.offset)
+  const attributes = ['pos', 'normal', 'albedo', 'finish'].map((name) =>
+    gl.getAttribLocation(pr, name),
+  )
+  function createStream(data, usage) {
+    const vao = gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    const buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.bufferData(gl.ARRAY_BUFFER, data, usage)
+    for (const loc of attributes) gl.enableVertexAttribArray(loc)
+    gl.vertexAttribPointer(attributes[0], 3, gl.FLOAT, false, vertexBytes, 0)
+    gl.vertexAttribPointer(attributes[1], 3, gl.SHORT, true, vertexBytes, 12)
+    gl.vertexAttribPointer(attributes[2], 3, gl.UNSIGNED_BYTE, true, vertexBytes, 20)
+    gl.vertexAttribPointer(attributes[3], 2, gl.UNSIGNED_BYTE, false, vertexBytes, 18)
+    return { vao, buffer }
   }
+  const moving = motion.sample ? vertexStream((vertices.length - motion.offset) / stride) : null
+  const animated = moving && createStream(moving.bytes.length, gl.DYNAMIC_DRAW)
+  const lampCount = (motion.lamps?.length ?? 0) / 3
+  const { vao, buffer } = createStream(packed.vertices, gl.STATIC_DRAW)
+  const elements = gl.createBuffer()
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, packed.indices, gl.STATIC_DRAW)
+  const indexType = packed.indices.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT
+  const count = packed.indices.length
   const uniforms = new Map()
   function loc(name) {
     if (!uniforms.has(name)) uniforms.set(name, gl.getUniformLocation(pr, name))
@@ -561,20 +608,17 @@ function renderGL(canvas, gl, model, shadow, measure) {
   gl.enable(gl.DEPTH_TEST)
   gl.uniform1i(loc('sunlight'), 1)
   gl.uniform1i(loc('density'), 2)
-  const count = vertices.length / stride
-  const draw = () => gl.drawArrays(gl.TRIANGLES, 0, count)
+  let lastMotion
+  const draw = () => gl.drawElements(gl.TRIANGLES, count, indexType, 0)
   function paint(v, l) {
     gl.useProgram(pr)
     gl.bindVertexArray(vao)
-    if (motion.sample) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-      gl.bufferSubData(
-        gl.ARRAY_BUFFER,
-        motion.offset * Float32Array.BYTES_PER_ELEMENT,
-        motion.sample(v),
-      )
-    }
-    if (shadow.light !== l || shadow.program !== pr) {
+    if (shadow.light !== l || shadow.vao !== vao) {
+      gl.uniform1f(loc('shadowSpan'), model?.shadowSpan ?? 9.5)
+      if (lampCount) {
+        gl.uniform1i(loc('lampCount'), lampCount)
+        gl.uniform3fv(loc('lamps[0]'), motion.lamps)
+      }
       gl.activeTexture(gl.TEXTURE1)
       const sun = unit(l.sun)
       const right = unit(cross([0, 1, 0], sun))
@@ -589,13 +633,12 @@ function renderGL(canvas, gl, model, shadow, measure) {
       gl.viewport(0, 0, resolution, resolution)
       gl.clear(gl.DEPTH_BUFFER_BIT)
       gl.uniform1i(loc('depthPass'), 1)
-      if (motion.sample) gl.drawArrays(gl.TRIANGLES, 0, motion.offset / stride)
-      else draw()
+      draw()
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.bindTexture(gl.TEXTURE_2D, depthMap)
       gl.uniform1i(loc('depthPass'), 0)
       shadow.light = l
-      shadow.program = pr
+      shadow.vao = vao
     }
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
@@ -603,12 +646,41 @@ function renderGL(canvas, gl, model, shadow, measure) {
     gl.uniform2f(loc('shift'), (2 * v.shift[0]) / v.w, (-2 * v.shift[1]) / v.h)
     gl.uniform3fv(loc('scale'), [(2 * v.f) / v.w, (2 * v.f) / v.h, 1])
     draw()
+    if (animated) {
+      // Updating the small animation stream never invalidates the building.
+      gl.bindVertexArray(animated.vao)
+      if (lastMotion?.elapsed !== v.elapsed || lastMotion?.minutes !== v.minutes) {
+        const frame = motion.sample(v)
+        for (let i = 0; i < frame.length; i += stride) moving.write(frame, i, i / stride, stride)
+        gl.bindBuffer(gl.ARRAY_BUFFER, animated.buffer)
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, moving.bytes)
+        lastMotion = { elapsed: v.elapsed, minutes: v.minutes }
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, moving.bytes.length / vertexBytes)
+    }
+    if (lampCount && l.night > 0) {
+      gl.bindVertexArray(vao)
+      gl.uniform1i(loc('glowPass'), 1)
+      gl.uniform1f(loc('focalPixels'), (v.f * canvas.height) / v.h)
+      gl.enable(gl.BLEND)
+      gl.blendFunc(gl.ONE, gl.ONE)
+      gl.depthMask(false)
+      gl.drawArrays(gl.POINTS, 0, lampCount)
+      gl.depthMask(true)
+      gl.disable(gl.BLEND)
+      gl.uniform1i(loc('glowPass'), 0)
+    }
   }
   paint.dispose = () => {
+    if (animated) {
+      gl.deleteVertexArray(animated.vao)
+      gl.deleteBuffer(animated.buffer)
+    }
+    gl.deleteBuffer(elements)
     gl.deleteVertexArray(vao)
     gl.deleteBuffer(buffer)
     if (letteringTexture) gl.deleteTexture(letteringTexture)
-    gl.deleteProgram(pr)
+    if (pr !== shadow.cityProgram) gl.deleteProgram(pr)
   }
   return paint
 }
@@ -703,6 +775,7 @@ function renderer(canvas, onRestore, measure) {
     for (const paint of models.values()) paint.dispose?.()
     models.clear()
     if (shadow) {
+      if (shadow.cityProgram) gl.deleteProgram(shadow.cityProgram)
       gl.deleteFramebuffer(shadow.framebuffer)
       gl.deleteTexture(shadow.depthMap)
       gl.deleteTexture(shadow.density)

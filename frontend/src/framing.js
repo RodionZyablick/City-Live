@@ -40,9 +40,19 @@ export function composeCamera(view, bounds, area, focus = 0, dialog = false) {
 }
 
 // offset metrics ignore the decorative entrance animations on captions.
-export function modelArea(w, h, title, tools, bar) {
+export function modelArea(w, h, title, tools, bar, desktop = false) {
   const side = tools.offsetHeight > tools.offsetWidth
   const gap = Math.max(8, Math.min(20, Math.round(h * 0.018)))
+  if (desktop) {
+    // The desktop title spans the viewport even when its text sits on the left.
+    const portrait = w <= h
+    return {
+      left: portrait ? w * 0.055 : w * 0.26,
+      right: Math.min(w * 0.94, tools.offsetLeft - gap),
+      top: portrait ? title.offsetTop + title.offsetHeight + gap : Math.max(62, h * 0.097),
+      bottom: bar.offsetTop - gap,
+    }
+  }
   const top = side ? Math.max(48, title.offsetTop) : title.offsetTop + title.offsetHeight
   return {
     left: side ? title.offsetLeft + title.offsetWidth + gap : Math.max(10, w * 0.04),

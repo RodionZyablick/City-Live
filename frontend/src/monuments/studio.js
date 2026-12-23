@@ -41,7 +41,13 @@ const surface = `
     tile.x+=.5*mod(floor(tile.y),2.);
     float fade=1.-smoothstep(.18,.92,max(fwidth(tile.x),fwidth(tile.y)));
     float t=grain(vec3(floor(tile),2.7))-.5;
-    surface*=1.+fade*((material==2.?.32:.17)*t-.29*seam(tile))+.065*flecks+.05*mottle;
+    // Recessed mortar and worn lips, filtered away below the pixel footprint.
+    vec2 edgeDistance=abs(fract(tile+.5)-.5);
+    float joint=min(edgeDistance.x,edgeDistance.y);
+    float bevel=(1.-smoothstep(.018,.09,joint))*(1.-smoothstep(.12,.44,fwidth(tile.y)));
+    float lip=sign(fract(tile.y)-.5);
+    surface*=1.+fade*((material==2.?.32:.17)*t-.32*seam(tile))+.045*flecks+.044*mottle+.125*bevel*lip;
+    if(material==2.)surface*=mix(vec3(.81,.76,.71),vec3(1.14,1.07,.97),plaster);
     if(material==7.){
       ao=1.;polish=.09;
       surface*=.98+.035*scale;
@@ -53,18 +59,25 @@ const surface = `
     polish=.29;
   }else if(material==4.){
     vec3 ray=reflect(-view,N);
-    float cloud=smoothstep(-.39,.37,ray.y+.08*sin(16.*ray.x)+.1*scale);
-    surface+=vec3(.27,.38,.47)*cloud+.05*(plaster-.5);
+    float horizon=.07*sin(17.*ray.x)+.038*cos(39.*ray.z)+.03*scale;
+    float sky=smoothstep(-.09,.13,ray.y+horizon);
+    float band=1.-smoothstep(.03,.3,abs(ray.y+horizon));
+    surface=mix(c*.54,vec3(.36,.58,.77),sky)+.22*tint*band+.04*(plaster-.5);
     float room=grain(floor(p*vec3(.51,.33,.51)));
-    float lit=smoothstep(room*.56,.43+room*.56,night);
-    emit=lit*vec3(1.,.56,.17)*(.24+.64*room+.15*plaster);
+    float lit=smoothstep(.06+.64*room,.39+.64*room,night);
+    float blind=.77+.19*sin(19.*uv.x+plaster)+.04*sin(46.*uv.x);
+    emit=lit*mix(vec3(1.,.44,.105),vec3(1.,.8,.44),room)*blind*(.65+.53*room+.18*plaster);
     polish=.48;
   }else if(material==5.||material==15.){
     vec3 ray=reflect(-view,N);
     float sky=smoothstep(.0,.18,ray.y+.07*cos(10.*ray.x));
     float ribbon=pow(max(0.,1.-abs(.42-ray.y)),12.);
     surface*=.68+.47*sky+.16*grazing+.18*grit+.18*scale;
-    if(material==5.)emit=vec3(1.,.52,.09)*(.09+.17*night+.25*ribbon)+vec3(.28,.21,.14)*grazing;
+    if(material==5.){
+      float reflection=.63+.37*smoothstep(-.15,.21,ray.y+.1*sin(ray.x*24.));
+      surface*=vec3(1.,.92,.76)*reflection;
+      emit=vec3(1.,.52,.09)*(.06+.16*night+.32*ribbon)+vec3(.28,.21,.14)*grazing;
+    }
     polish=material==5.?1.36:.45;
   }else if(material==8.){
     float fibre=sin(115.*uv.y+8.*plaster+2.*sin(3.*uv.x));
@@ -80,11 +93,21 @@ const surface = `
   float wall=1.-abs(N.y);
   float cone=pow(.5+.5*cos(face.x*1.81),1.9)*(1.-smoothstep(1.,11.,p.y));
   float wash=.25+wall*(.17+.83*cone)+.25*smoothstep(7.,13.,p.y);
-  if(material==7.||material==14.)wash=.15;
+  if(material==7.||material==14.)wash=.12;
+  if(material==4.)wash=.08;
   if(material==6.)wash=.26;
   if(material==5.)wash*=.46;
   light+=night*vec3(1.,.544,.207)*wash;
   light+=night*vec3(.12,.18,.29)*max(N.y,0.);
+  if(night>0. && N.y>.35 && (material==7.||material==1.||material==13.)){
+    float pool=0.;
+    for(int i=0;i<lampCount;i++){
+      vec3 d=lamps[i]-p;
+      float falloff=max(0.,1.-dot(d,d)/18.);
+      pool+=falloff*falloff*max(0.,d.y)*.69;
+    }
+    light+=night*vec3(1.,.53,.18)*pool*N.y;
+  }
   float specular=pow(max(0.,dot(normalize(view+sun),N)),36.)*polish;
   pixel=vec4(surface*light+specular*tint*shadow+emit,1.);
 `
@@ -125,6 +148,7 @@ export function monument(spec) {
       const pieces = []
       kit.moving = (fn) => pieces.push(fn)
       spec.build(kit)
+      motion.lamps = new Float32Array(kit.lamps)
       kit.part('Hidden object')
       spec.egg.make(kit, spec.egg.point)
       pieces.push((mesh, view) => flock(mesh, view, spec.center + spec.height * 0.347))
@@ -149,6 +173,7 @@ function studio(lite, parts) {
   const { box, wall, quad, beam, triangle, part, bud } = mesh
   const { lathe, oval } = round
   const rng = seeded(125)
+  const lamps = []
   const plane = (x, z, yaw = 0) => wall([x, 0, z], yaw)
   function faces(x, z, width, depth, fn) {
     for (const dir of sides) {
@@ -261,6 +286,29 @@ function studio(lite, parts) {
       w.board(x, y + h * 0.5, 0.053, 0.045, h, 0.05, fill === glass ? iron : trim)
       w.board(x, arched ? top : y + h * 0.68, 0.055, width, 0.046, 0.05, iron)
       if (h > 1.75) w.board(x, y + h * 0.35, 0.053, width, 0.04, 0.043, iron)
+      if (arched && width > 0.62 && fill === glass) {
+        // A fanlight set behind the limestone arch.
+        for (const s of sides)
+          beam(
+            w.point(x, top, 0.056),
+            w.point(x + s * r * 0.71, top + r * 0.71, 0.056),
+            0.025,
+            0.028,
+            iron,
+          )
+        if (rich) arch(w, x, top, r * 0.45, 0.024, 0.06, iron, null, 8)
+      }
+      if (fill === walnut && width > 1) {
+        for (const s of sides) {
+          const mid = x + s * width * 0.244
+          for (const v of [0.25, 0.73]) {
+            const z = y + (top - y) * v
+            w.board(mid, z, 0.046, width * 0.35, (top - y) * 0.34, 0.032, walnut, 0.73)
+            w.board(mid, z, 0.068, width * 0.28, (top - y) * 0.28, 0.025, oak)
+          }
+          bud(w.point(x + s * 0.086, y + (top - y) * 0.49, 0.101), [0.041, 0.068, 0.047], gold)
+        }
+      }
       if (rich) {
         w.board(x, y + h + band + 0.06, 0.095, width + 0.45, 0.095, 0.24, trim)
         for (const s of sides) w.board(x + s * r * 0.94, y - 0.19, 0.07, 0.084, 0.23, 0.15, trim)
@@ -300,6 +348,28 @@ function studio(lite, parts) {
       })
   }
   function lantern(x, y, z, h = 2.24) {
+    lamps.push(x, y + h - 0.077, z)
+    if (!lite) {
+      // The cast-iron cage catches light even when the glass goes dark.
+      circle(4, (a) => {
+        const u = x + 0.142 * sin(a),
+          v = z + 0.142 * cos(a)
+        beam([u, y + h - 0.24, v], [u, y + h + 0.092, v], 0.024, 0.024, iron)
+      })
+      lathe(
+        [x, y, z],
+        [
+          [0.1, h - 0.44],
+          [0.072, h - 0.396],
+          [0.07, h - 0.33],
+          [0.146, h - 0.27],
+          [0.146, h - 0.236],
+        ],
+        iron,
+        10,
+      )
+      bud([x, y + h + 0.246, z], [0.047, 0.09, 0.047], gold)
+    }
     lathe(
       [x, y, z],
       [
@@ -363,6 +433,7 @@ function studio(lite, parts) {
     pediment,
     tree,
     lantern,
+    lamps,
     railing,
   }
 }

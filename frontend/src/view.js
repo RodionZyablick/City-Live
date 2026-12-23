@@ -15,7 +15,8 @@ import {
   PI,
 } from './engine.js'
 import { journal } from './secrets.js'
-import { nightSky, photoLights } from './night.js'
+import { photoLights } from './night.js'
+import { panorama } from './panorama.js'
 import { sceneTransitions } from './transitions.js'
 import { composeCamera, modelArea, silhouette } from './framing.js'
 import { cityPose, modelViewer } from './monuments/viewer.js'
@@ -70,13 +71,13 @@ function mount(root, city, media) {
     sky = $('#sky'),
     map = $('#map'),
     stage = $('#stage')
-  const drawSky = nightSky($('#nightSky'))
   const outlines = new Map()
   const render = renderer($('#model'), schedule, measure)
   const compact = matchMedia(
     '(max-width:820px), (max-width:1050px) and (max-height:600px), (max-width:1100px) and (pointer:coarse)',
   )
   const motion = matchMedia('(prefers-reduced-motion:reduce)')
+  const drawSky = panorama($('#panorama'), motion)
   $('#walk img').src = media[city.locations[1].thumbnail]
   $('.track').style.height = (1 + 4 * end) * 100 + '%'
   let place,
@@ -141,15 +142,15 @@ function mount(root, city, media) {
   }
   let captionBounds
   function compose(view, model) {
-    if (!compact.matches) return
     const city = model?.isCity
-    if (!city && !interactive) return
+    if (!city && (!interactive || !compact.matches)) return
     const area = modelArea(
       w,
       h,
       $(city ? '#cityText' : '#caption'),
       $('#tools'),
       $(city ? '#cityBar' : 'footer'),
+      !compact.matches,
     )
     if (city) {
       // The description replaces a shorter row of buttons. Ease the framing
@@ -202,7 +203,6 @@ function mount(root, city, media) {
     $('#frame').classList.toggle('estate', id === 1)
     $('#frame').classList.toggle('halushka', id === 2)
     $('#frame').classList.toggle('architecture', id >= 3)
-    if (id >= 3) $('#cityBackdrop').src = id === 3 ? photoUrl('horizon') : media[photos.round.local]
     $('#exploreEstate').dataset.to = String(sceneStops[id])
     $('#caption small').textContent = place.caption
     $('#caption h2').textContent = place.title
@@ -228,8 +228,6 @@ function mount(root, city, media) {
     img.alt = source.alt
     img.onload = schedule
     img.src = media[source.local ?? source.file]
-    if (id === 1) $('#garden').src = photoUrl('yard')
-    if (id === 2) $('#square').src = media[photos.bowl.local]
   }
   function visible(el, opacity) {
     el.style.visibility = opacity > 0.005 ? 'visible' : 'hidden'
@@ -268,6 +266,7 @@ function mount(root, city, media) {
     if (!w || !h) return
     if (picker.active) {
       if (viewer.model) {
+        drawSky(picker.cityId, time, w, h, viewer.camera.yaw)
         visible($('#tools'), panel.open ? 0 : 1)
         stage.style.pointerEvents = 'auto'
         stage.setAttribute('aria-hidden', 'false')
@@ -307,14 +306,12 @@ function mount(root, city, media) {
     $('#story').hidden = scene > 0 && !active
     $('#exploreEstate').hidden = scene === 0 || active
     $('#compareEstate').hidden = scene !== 1 || !active
-    if (time === 3)
-      $('#nightSky').style.transform = motion.matches
-        ? 'none'
-        : 'translateX(' + Math.sin(drag.yaw) * 1.4 + '%) scale(1.032)'
     const cover = covers[frame.photo]?.naturalWidth ? frame.cover : 0
     const heroOpacity = scene === 0 && ready ? 1 - fade : 0
-    if (mapOpacity < 1 && cover < 1 && heroOpacity < 1)
+    if (mapOpacity < 1 && cover < 1 && heroOpacity < 1 && (p > 0 || ready || photo.hidden)) {
+      drawSky('poltava', time, w, h, dolly.yaw)
       render.draw(view, illumination, models[scene], compose)
+    }
     if (scene === 0) {
       const crop = photoFrame(motion.matches ? 0 : t, w, h)
       photo.style.transform =
@@ -325,8 +322,6 @@ function mount(root, city, media) {
         'px,0) scale(' +
         crop.scale +
         ')'
-      const shift = motion.matches ? 0 : Math.sin(drag.yaw + smooth(0.35, 0.61, t)) * 3
-      $('#horizon').style.transform = 'translate3d(' + shift + '%,0,0) scale(1.075)'
     }
     visible(photo, heroOpacity)
     const lamps = $('#lamps')
@@ -418,7 +413,6 @@ function mount(root, city, media) {
     $('#frame').classList.toggle('night', time === 3)
     $('#night').setAttribute('aria-pressed', String(time === 3))
     $('#light path').setAttribute('d', time === 3 ? icons.moon : icons.sun)
-    if (time === 3) drawSky(w, h)
     $('#light span').textContent = lights[time].name
     schedule()
   }
@@ -643,7 +637,6 @@ function mount(root, city, media) {
     '<a target="_blank" rel="noopener" href="' + url + '">' + title + ' ↗</a>'
   const action = (attr, label) => '<button ' + attr + '>' + label + ' <span>→</span></button>'
   const viewer = modelViewer({
-    compact,
     $,
     animate,
     schedule,
@@ -1387,7 +1380,6 @@ function mount(root, city, media) {
       .join(', ')
   }
   photo.src = photoUrl('hero')
-  $('#horizon').src = photoUrl('horizon')
   restoreLink()
   return () => {
     compact.removeEventListener('change', resize)

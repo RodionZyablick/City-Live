@@ -6,13 +6,6 @@
   mix-blend-mode: screen;
   visibility: hidden;
 }
-#nightSky {
-  opacity: 0;
-  transition: opacity 0.65s;
-}
-.night #nightSky {
-  opacity: 1;
-}
 .night #night,
 .night #light {
   color: #ffdf9b;
@@ -226,8 +219,5 @@
   }
   .night #meteor {
     display: none;
-  }
-  #nightSky {
-    transition: none;
   }
 }

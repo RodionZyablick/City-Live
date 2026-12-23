@@ -4,6 +4,10 @@
 
 Все четыре прогулки работают в браузере. Откройте [index.html](index.html) двойным щелчком. Внутри уже есть фотографии, шрифты, 14 интерактивных моделей и карты. Для текущей температуры и внешних ссылок нужен интернет.
 
+[Полтава на закате](docs/storyboard/panorama-pol.jpg) · [Киев над Днепром](docs/storyboard/panorama-sophia.jpg) · [Ночной Львов](docs/storyboard/panorama-lviv.jpg) · [Одесса у моря](docs/storyboard/panorama-opera.jpg)
+
+Панорамы за моделями нарисованы программно. Это стилизованные виды городов. При повороте модели дальний план немного смещается. При уменьшении движения в настройках устройства он остаётся неподвижным.
+
 ## Города и управление
 
 Выберите город в верхней части экрана. В Полтаве доступны пять отдельных 3D-сцен. В [Киеве](https://rodionzyablick.github.io/City-Live/#kyiv/golden/day), [Львове](https://rodionzyablick.github.io/City-Live/#lviv/opera/night) и [Одессе](https://rodionzyablick.github.io/City-Live/#odesa/odesa/night) есть ещё по три модели.

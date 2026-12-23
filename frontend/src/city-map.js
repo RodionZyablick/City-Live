@@ -41,6 +41,8 @@ export async function cityMap(city) {
       el.title = name
       return { el, point: [lon, lat] }
     })
+    // Keep unprojected pins out of the hit-test tree on slow first frames.
+    pins.hidden = true
     pins.replaceChildren(...markers.map((m) => m.el))
     let center,
       zoom,
@@ -175,6 +177,7 @@ export async function cityMap(city) {
           x < 100 || x > plan.clientWidth - 100 || y > plan.clientHeight - 155,
         )
       }
+      pins.hidden = false
     }
     function redraw() {
       if (!frame) frame = requestAnimationFrame(draw)

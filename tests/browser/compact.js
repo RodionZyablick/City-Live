@@ -7,7 +7,10 @@ async page=>{
   await page.setViewportSize({width,height})
   for(const [name,hash] of [['home','poltava/home/day'],['pol','poltava/altanka/night'],['church','kyiv/michael/night'],['palace','odesa/palace/day'],['map','odesa/map/day'],['hill','poltava/map/night']]){
    await page.goto(new URL('#'+hash,page.url()).href)
-   if(name==='map')await page.locator('#cityPlay').waitFor()
+   if(name==='map'){
+    await page.locator('#cityPlay').waitFor()
+    await page.locator('#cityPins button:visible').first().waitFor()
+   }
    if(name==='hill')await page.locator('.pin:visible').first().waitFor()
    if(name==='home')await page.locator('#hero .cta').waitFor()
    await page.waitForTimeout(name==='hill'?850:280)
