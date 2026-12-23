@@ -120,6 +120,8 @@ export function modelViewer({ $, animate, schedule, motion, stopCamera }) {
     points.replaceChildren(
       ...model.details.map((item, i) => {
         const btn = document.createElement('button')
+        // The first frame projects each marker after drawing its model.
+        btn.hidden = true
         btn.className = 'spot'
         btn.title = item[0]
         btn.setAttribute('aria-label', item[0])

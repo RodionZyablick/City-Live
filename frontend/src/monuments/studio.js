@@ -46,8 +46,8 @@ const surface = `
     float joint=min(edgeDistance.x,edgeDistance.y);
     float bevel=(1.-smoothstep(.018,.09,joint))*(1.-smoothstep(.12,.44,fwidth(tile.y)));
     float lip=sign(fract(tile.y)-.5);
-    surface*=1.+fade*((material==2.?.32:.17)*t-.32*seam(tile))+.045*flecks+.044*mottle+.125*bevel*lip;
-    if(material==2.)surface*=mix(vec3(.81,.76,.71),vec3(1.14,1.07,.97),plaster);
+    if(!scanned)surface*=1.+fade*((material==2.?.32:.17)*t-.32*seam(tile))+.045*flecks+.044*mottle+.125*bevel*lip;
+    if(!scanned && material==2.)surface*=mix(vec3(.81,.76,.71),vec3(1.14,1.07,.97),plaster);
     if(material==7.){
       ao=1.;polish=.09;
       surface*=.98+.035*scale;
@@ -55,18 +55,30 @@ const surface = `
   }else if(material==3.||material==9.){
     vec2 ribs=(abs(n.z)>abs(n.x)?p.xy:p.zy)*vec2(2.,.73);
     float fade=1.-smoothstep(.18,.95,max(fwidth(ribs.x),fwidth(ribs.y)));
-    surface*=.93+.2*(scale-.5)+.135*(plaster-.5)+.34*grazing-.21*seam(ribs)*fade;
+    if(scanned){
+      vec3 patina=material==3.?vec3(.64,1.16,1.14):vec3(.83,.93,1.);
+      surface*=mix(vec3(.92),patina,smoothstep(.42,.8,plaster));
+      emit=surroundings(reflect(-view,N),roughness)*(.055+.31*grazing);
+    }else surface*=.93+.2*(scale-.5)+.135*(plaster-.5)+.34*grazing-.21*seam(ribs)*fade;
     polish=.29;
   }else if(material==4.){
     vec3 ray=reflect(-view,N);
     float horizon=.07*sin(17.*ray.x)+.038*cos(39.*ray.z)+.03*scale;
     float sky=smoothstep(-.09,.13,ray.y+horizon);
     float band=1.-smoothstep(.03,.3,abs(ray.y+horizon));
-    surface=mix(c*.54,vec3(.36,.58,.77),sky)+.22*tint*band+.04*(plaster-.5);
+    surface=mix(c*.3,vec3(.15,.27,.33),sky)+.055*tint*band;
+    vec2 pane=uv/vec2(.42,.68);
+    vec2 windowWidth=fwidth(pane);
+    float closeView=1.-smoothstep(.05,.27,max(windowWidth.x,windowWidth.y));
+    float frame=seam(pane)*closeView;
+    float paneTint=grain(vec3(floor(pane),8.));
     float room=grain(floor(p*vec3(.51,.33,.51)));
     float lit=smoothstep(.06+.64*room,.39+.64*room,night);
-    float blind=.77+.19*sin(19.*uv.x+plaster)+.04*sin(46.*uv.x);
-    emit=lit*mix(vec3(1.,.44,.105),vec3(1.,.8,.44),room)*blind*(.65+.53*room+.18*plaster);
+    float fold=.71+.105*sin(22.*uv.x+1.8*plaster)+.032*sin(46.*uv.x);
+    float blind=fold*(.68+.32*paneTint)*(.76+.24*sin(3.5*uv.y+room));
+    vec3 interior=mix(vec3(1.,.48,.165),vec3(1.,.82,.49),room);
+    emit=(windowLight(view,N,plaster)*(1.-.44*night)+lit*interior*blind*(.87+.53*room+.18*plaster))*(1.-.62*frame);
+    surface*=1.-.65*frame;
     polish=.48;
   }else if(material==5.||material==15.){
     vec3 ray=reflect(-view,N);
@@ -78,12 +90,22 @@ const surface = `
       surface*=vec3(1.,.92,.76)*reflection;
       emit=vec3(1.,.52,.09)*(.06+.16*night+.32*ribbon)+vec3(.28,.21,.14)*grazing;
     }
+    vec3 horizonColor=surroundings(ray,.12+.3*roughness);
+    if(material==5.){
+       surface*=.69;
+       // Irregular edges of overlapping gold leaf under grazing light.
+       vec2 sheets=vec2(uv.x,p.y)*3.58+.013*(plaster-.5);
+       float leaf=grain(vec3(floor(sheets),.87));
+       float clarity=1.-smoothstep(.08,.38,max(fwidth(sheets.x),fwidth(sheets.y)));
+       surface*=1.+clarity*(.09*(leaf-.5)-.104*seam(sheets));
+       emit=emit*.52+vec3(1.,.75,.32)*(horizonColor*.58+vec3(.18,.13,.07)*night);
+    }else emit=horizonColor*(.065+.22*grazing);
     polish=material==5.?1.36:.45;
   }else if(material==8.){
     float fibre=sin(115.*uv.y+8.*plaster+2.*sin(3.*uv.x));
-    surface*=.88+.13*fibre+.18*scale+.15*flecks-.14*seam(uv*vec2(.25,4.));
+    if(!scanned)surface*=.88+.13*fibre+.18*scale+.15*flecks-.14*seam(uv*vec2(.25,4.));
   }else if(material==6.||material==14.){
-    surface*=.76+.4*scale+.21*flecks+.27*mottle;
+    if(!scanned)surface*=.76+.4*scale+.21*flecks+.27*mottle;
   }else if(material==10.){
     emit=vec3(1.,.69,.29)*(.45+night);
   }else{
@@ -138,11 +160,12 @@ export function monument(spec) {
   return {
     ...spec,
     isCity: true,
+    scanGroup: 'city',
     stride,
     surface,
     litWindows: true,
     shadowSpan: spec.span ?? 27,
-    mineral: 'float(material==1.||material==2.||material==7.||material==13.)',
+    mineral: 'float(material==1.||material==2.||material==7.||material==13.||material==16.)',
     geometry(lite = false, parts = [], motion = {}) {
       const kit = studio(lite, parts)
       const pieces = []

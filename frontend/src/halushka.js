@@ -271,7 +271,7 @@ const surface = `
     occlusion*=.72+.28*smoothstep(2.5,3.8,length(p.xz-vec2(.88,-1.)));
   } else if(material==5.) {
     vec2 tile=p.xz/vec2(.92,.53); tile.x+=.5*mod(floor(tile.y),2.);
-    surface*=.96-.28*seam(tile)+.18*grain(vec3(floor(tile),5.))+.07*flecks;
+    if(!scanned)surface*=.96-.28*seam(tile)+.18*grain(vec3(floor(tile),5.))+.07*flecks;
     occlusion=.49+.51*smoothstep(0.,1.2,length(max(abs(p.xz)-vec2(6.1,4.28),vec2(0.))));
   }
   vec3 light=shade*(.97+.13*N.y)*occlusion+tint*(.038+.74*incidence*shadow+glint);
@@ -285,6 +285,7 @@ export const halushkaModel = {
   geometry: halushkaGeometry,
   stride,
   mineral: 'material==1.?.38:float(material==2.||material==5.)',
+  scanGroup: 'bowl',
   shadowSpan: 11.3,
   surface,
 }

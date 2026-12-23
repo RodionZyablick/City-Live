@@ -58,11 +58,12 @@ function golden(k) {
     k.lantern(3.25 * s, 0, 6.92)
   }
   part('Open passage and brick archivolts')
+  const archBrick = pigment(0xae6543, 16)
   for (const s of sides) box(s * 2.927, 3.29, 0, 2.91, 6.58, 10.26, brick)
   box(0, 5.61, 0, 3.02, 1.92, 10.25, brick)
   for (const s of sides) {
     const f = plane(0, 5.14 * s, s < 0 ? PI : 0)
-    arch(f, 0, 3.14, 1.47, 0.43, 0.27, brick, null, 24)
+    arch(f, 0, 3.14, 1.47, 0.43, 0.27, archBrick, null, 24)
     arch(f, 0, 3.14, 1.93, 0.105, 0.145, stone, null, 24)
     for (const a of sides) {
       f.board(a * 1.685, 1.57, 0.13, 0.43, 3.14, 0.28, brick)
@@ -95,7 +96,7 @@ function golden(k) {
   // The tunnel vault runs continuously from one arch to the other.
   for (let i = 0; i < 20; i++) {
     const p = (j, z) => [cos((PI * j) / 20) * 1.47, 3.14 + sin((PI * j) / 20) * 1.47, z]
-    k.quad(p(i, -5.21), p(i, 5.21), p(i + 1, 5.21), p(i + 1, -5.21), brick, 0.66)
+    k.quad(p(i, -5.21), p(i, 5.21), p(i + 1, 5.21), p(i + 1, -5.21), archBrick, 0.66)
   }
   part('Gate church')
   box(0, 8.04, 0, 8.46, 3.07, 6.23, brick)

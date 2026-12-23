@@ -1,3 +1,5 @@
+import { createMaterials } from './materials.js'
+import { surfaceShader } from './surface-shader.js'
 import { indexedMesh, vertexStream, vertexBytes } from './gpu-mesh.js'
 
 const { PI, sin, cos, hypot, min, max, abs } = Math
@@ -424,6 +426,7 @@ function createProgram(gl, model) {
     uniform sampler2DShadow sunlight;
     uniform highp sampler3D density;
     out vec4 pixel;
+    ${surfaceShader(model?.scanGroup)}
 
     float visibility(vec3 N,float incidence){
       vec3 coord=projectLight(p+.014*N)*.5+.5;
@@ -482,6 +485,11 @@ function createProgram(gl, model) {
       vec3 tx=cross(dy,N),ty=cross(N,dx);
       float area=dot(dx,tx);
       N=normalize((abs(area)+1e-10)*N-sign(area)*(dFdx(depth)*tx+dFdy(depth)*ty));
+      vec3 choice=recipe();
+      int id=int(choice.x);
+      bool scanned=id>=0 && (loaded & (1<<max(id,0)))!=0;
+      vec4 finishSample=scanned?finishAt(choice,N):vec4(1.,1.,1.,.75);
+      float roughness=finishSample.a;
       float incidence=max(0.,dot(N,sun));
       float shadow=incidence>0.?visibility(N,incidence):0.;
       float occlusion=1.;
@@ -489,6 +497,7 @@ function createProgram(gl, model) {
       float mottle=grain(floor(p*24.))-.5;
       vec3 surface=c*(1.+mineral*(.104*(plaster-.5)+.127*(grit-.5))+.119*edge);
       surface=mix(surface,surface*vec3(.64,.56,.49)*(.86+.33*scale),chip);
+      surface*=finishSample.rgb;
       float polish=.018;
       ${
         model?.surface ??
@@ -500,7 +509,7 @@ function createProgram(gl, model) {
           // Stagger the joints on the stone terrace and darken the parapet contact.
           vec2 tile=p.xz/vec2(.94,.61);
           tile.x+=.5*mod(floor(tile.y),2.);
-          surface*=1.-.21*seam(tile)+.055*(grain(vec3(floor(tile),2.))-.5);
+          if(!scanned)surface*=1.-.21*seam(tile)+.055*(grain(vec3(floor(tile),2.))-.5);
           float rim=length(vec2(r-5.5,max(abs(a)-arc*.5-.115,0.)*r));
           occlusion-=.38*exp(-4.5*max(rim-.66,0.));
         }else if(abs(a)<arc*.5+.115 && abs(N.y)<.2){
@@ -538,6 +547,14 @@ function createProgram(gl, model) {
       illumination+=night*vec3(.46,.29,.11)*smoothstep(6.55,7.22,p.y)*(1.-smoothstep(7.89,8.44,p.y));
       pixel=vec4(surface*illumination+specular*tint*shadow,1.);
       `
+      }
+      if(scanned){
+        // Rough surfaces scatter the highlight. Cavities retain a soft shade
+        // under diffuse illumination, especially after sunset.
+        vec3 halfVec=normalize(view+sun);
+        float sheen=pow(max(0.,dot(halfVec,N)),mix(86.,12.,roughness));
+        pixel.rgb+=tint*sheen*shadow*(1.-roughness)*(.062+.09*polish);
+        pixel.rgb*=.96+.04*clamp(dot(N,normalize(n)),0.,1.);
       }
       if(material==11.)pixel.rgb=c*(.64+.28*incidence*shadow+.19*N.y);
       if(material==12.)pixel.rgb=c*(.84+.24*incidence+.23*night)+vec3(.68)*pow(max(0.,dot(normalize(view+sun),N)),44.);
@@ -608,10 +625,13 @@ function renderGL(canvas, gl, model, shadow, measure) {
   gl.enable(gl.DEPTH_TEST)
   gl.uniform1i(loc('sunlight'), 1)
   gl.uniform1i(loc('density'), 2)
+  gl.uniform1i(loc('finishes'), 3)
+  gl.uniform1i(loc('environment'), 4)
   let lastMotion
   const draw = () => gl.drawElements(gl.TRIANGLES, count, indexType, 0)
   function paint(v, l) {
     gl.useProgram(pr)
+    gl.uniform1i(loc('loaded'), shadow.materials.update())
     gl.bindVertexArray(vao)
     if (shadow.light !== l || shadow.vao !== vao) {
       gl.uniform1f(loc('shadowSpan'), model?.shadowSpan ?? 9.5)
@@ -766,7 +786,7 @@ function softwareRenderer(canvas, measure) {
     }
   }
 }
-function renderer(canvas, onRestore, measure) {
+function renderer(canvas, onRestore, measure, media, sky) {
   const models = new Map()
   const compact = canvas.clientWidth < 640
   let gl = canvas.getContext('webgl2', { antialias: true, alpha: true })
@@ -779,12 +799,14 @@ function renderer(canvas, onRestore, measure) {
       gl.deleteFramebuffer(shadow.framebuffer)
       gl.deleteTexture(shadow.depthMap)
       gl.deleteTexture(shadow.density)
+      shadow.materials?.dispose()
       shadow = null
     }
   }
   function lost(event) {
     event.preventDefault()
     models.clear()
+    shadow?.materials?.dispose()
     shadow = null
   }
   function dispose() {
@@ -796,6 +818,7 @@ function renderer(canvas, onRestore, measure) {
     if (gl) {
       try {
         shadow ??= createShadowMap(gl, compact)
+        shadow.materials ??= createMaterials(gl, media, sky, onRestore)
         return renderGL(canvas, gl, model, shadow, measure)
       } catch (error) {
         console.warn(error)

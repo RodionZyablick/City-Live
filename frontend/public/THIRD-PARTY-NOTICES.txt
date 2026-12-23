@@ -1,3 +1,25 @@
+CityLive surface textures • Poly Haven • CC0 1.0
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+Color, ambient occlusion, OpenGL normals and roughness from the following
+materials were resampled and packed into WebP files for local rendering.
+
+Rob Tuytel
+https://polyhaven.com/a/medieval_red_brick
+https://polyhaven.com/a/white_sandstone_blocks_02
+https://polyhaven.com/a/grey_plaster_02
+https://polyhaven.com/a/metal_plate_02
+
+Dimitrios Savva
+https://polyhaven.com/a/oak_wood_planks
+
+Amal Kumar
+https://polyhaven.com/a/stone_pavers
+https://polyhaven.com/a/granite_tile_04
+
+Charlotte Baglioni
+https://polyhaven.com/a/leafy_grass
+
 @fontsource-variable/lora/LICENSE
 
 Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora". Lora-Italic[wght].ttf: Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".

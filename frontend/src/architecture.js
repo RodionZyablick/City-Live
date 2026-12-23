@@ -479,7 +479,7 @@ const surface = `
     tile.x+=mod(floor(tile.y),2.)*.5;
     float fade=1.-smoothstep(.35,1.,max(fwidth(tile.x),fwidth(tile.y)));
     float joint=seam(tile)*fade;
-    surface*=1.-.19*joint+.061*flecks+.05*mottle+.14*(grain(vec3(floor(tile),3.))-.5);
+    if(!scanned)surface*=1.-.19*joint+.061*flecks+.05*mottle+.14*(grain(vec3(floor(tile),3.))-.5);
     occlusion=.77+.23*smoothstep(.1,1.1,p.y);
   } else if(material==3.){
     vec2 uv=vec2(face.x*9.2,p.y*9.85);
@@ -494,7 +494,7 @@ const surface = `
   } else if(material==4.){
     vec3 ray=reflect(-view,N);
     float skyReflection=smoothstep(-.38,.33,ray.y+.09*sin(13.*ray.x)+.08*scale);
-    surface+=vec3(.24,.32,.42)*skyReflection+.043*(plaster-.5);
+    surface+=vec3(.12,.18,.23)*skyReflection+.043*(plaster-.5);
 
     polish=.51;
   } else if(material==5.){
@@ -504,7 +504,7 @@ const surface = `
   } else if(material==6.){
     surface*=.9+.34*flecks+.31*mottle;
   } else if(material==8.){
-    surface*=.95+.119*sin(149.*p.x+1.5*sin(p.y*4.))+.1*flecks;
+    if(!scanned)surface*=.95+.119*sin(149.*p.x+1.5*sin(p.y*4.))+.1*flecks;
   }
   vec3 light=shade*(.94+.18*N.y)*occlusion+tint*(.058+.74*incidence*shadow);
   float specular=pow(max(0.,dot(normalize(view+sun),N)),28.)*polish;
@@ -516,7 +516,7 @@ const surface = `
   vec3 glow=vec3(0.);
   if(material==4.){
     float lamp=grain(floor(p*vec3(.27,.33,.24)));
-    glow=night*vec3(1.,.62,.25)*(.32+.65*smoothstep(.19,.69,lamp))*(.86+.24*plaster);
+    glow=windowLight(view,N,plaster)*(1.-.5*night)+night*vec3(1.,.62,.25)*(.32+.65*smoothstep(.19,.69,lamp))*(.86+.24*plaster);
   }
   pixel=vec4(surface*light+specular*tint*shadow+glow,1.);
 `
@@ -525,6 +525,7 @@ export const museumModel = {
   litWindows: true,
   stride,
   mineral: 'float(material==1.||material==2.||material==7.)',
+  scanGroup: 'monument',
   shadowSpan: 21,
   surface,
   yaw: 0.32,
@@ -536,6 +537,7 @@ export const columnModel = {
   geometry: columnGeometry,
   stride,
   mineral: 'float(material==1.||material==2.||material==7.)',
+  scanGroup: 'monument',
   shadowSpan: 14,
   surface,
   yaw: -0.36,

@@ -297,7 +297,7 @@ const surface = `
     vec2 plank = vec2(u+sin(v*4.)*.005+sin(v*13.)*.0015,v);
     float knot=sin(plank.x*82.+sin(v*1.63))*.5;
     woodNoise = grain(vec3(floor(plank*vec2(98.,2.6)),1.))-.5;
-    surface *= 1.+.09*knot+.14*woodNoise+.084*flecks;
+    if(!scanned)surface *= 1.+.09*knot+.14*woodNoise+.084*flecks;
     if(p.y>1.1 && p.y<2.29 && abs(N.y)<.2) surface*=1.-.19*seam(plank*vec2(6.,.3));
     polish=.085;
   } else if(material==3.) {
@@ -327,13 +327,13 @@ const surface = `
   } else if(material==5.) {
     vec2 tile = p.xz/vec2(.43,.29);
     tile.x+=.5*mod(floor(tile.y),2.);
-    surface*=1.-.19*seam(tile)+.13*(grain(vec3(floor(tile),11.))-.5)+.06*flecks;
+    if(!scanned)surface*=1.-.19*seam(tile)+.13*(grain(vec3(floor(tile),11.))-.5)+.06*flecks;
     vec2 d=max(abs(p.xz)-vec2(10.43,6.25),0.);
     occlusion*=.64+.36*smoothstep(.0,1.16,length(d));
   } else if(material==6.) {
     vec2 brick=vec2(abs(N.x)>.5 ? p.z : p.x,p.y)/vec2(.29,.126);
     brick.x += .5*mod(floor(brick.y),2.);
-    surface*=1.-.15*seam(brick)+.035*flecks;
+    if(!scanned)surface*=1.-.15*seam(brick)+.035*flecks;
   } else if(material==7. || material==8.) {
     surface*=1.+.12*flecks+.09*mottle;
     occlusion*=.47+.53*smoothstep(.02,.5,p.y);
@@ -347,7 +347,7 @@ const surface = `
   vec3 emissive=vec3(0.);
   float pane=abs(N.x)>.65?p.z:p.x;
   float warmth=.89+.11*cos(2.12*pane);
-  if(material==4.)emissive=night*vec3(1.18,.68,.24)*warmth*(.75+.16*step(1.72,p.y)+.15*grit);
+  if(material==4.)emissive=windowLight(view,N,plaster)*.65+night*vec3(1.18,.68,.24)*warmth*(.75+.16*step(1.72,p.y)+.15*grit);
   if(material==1.||material==2.||material==5.){
     float scatter=exp(-pow(abs(p.y-1.62)*1.12,2.))*(.64+.36*cos(1.75*pane));
     emissive+=night*vec3(.29,.138,.041)*scatter;
@@ -361,6 +361,7 @@ export const estateModel = {
   geometry: estateGeometry,
   stride,
   mineral: 'float(material==1.||material==5.||material==6.)',
+  scanGroup:'estate',
   shadowSpan: 16.5,
   surface,
 }

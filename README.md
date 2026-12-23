@@ -8,6 +8,14 @@
 
 Панорамы за моделями нарисованы программно. Это стилизованные виды городов. При повороте модели дальний план немного смещается. При уменьшении движения в настройках устройства он остаётся неподвижным.
 
+## Материалы и освещение
+
+Посмотрите на проезд Золотых ворот в одном ракурсе [до](docs/storyboard/brick-before.jpg) и [после](docs/storyboard/textures-gate-near.jpg) обновления. Поверните [киевские купола](docs/storyboard/textures-gold-near.jpg) или приблизьте [стекло Одесской оперы](docs/storyboard/textures-stone-near.jpg), чтобы увидеть отражение панорамы. На [ночном фасаде Львовской оперы](docs/storyboard/textures-opera-near.jpg) свет проходит через отдельные секции окон.
+
+В WebGL2 все 14 моделей используют восемь общих материалов [Poly Haven](https://polyhaven.com/license). Фактуры подобраны по типу поверхности и приближённо передают облик зданий. Список авторов и исходников есть в [уведомлениях](frontend/public/THIRD-PARTY-NOTICES.txt). Сайт загружает текстуры при первом показе модели. Автономная версия хранит их внутри HTML. На устройствах без WebGL2 остаётся упрощённая отрисовка Canvas.
+
+Готовые WebP лежат в `frontend/public/media/materials/`. Для повторной упаковки укажите локальный каталог командой `node scripts/pack-materials.mjs <каталог>`. Для каждого имени из [списка материалов](frontend/src/materials.js) нужны файлы Poly Haven 1K с суффиксами `-Diffuse.jpg`, `-AO.jpg`, `-nor_gl.jpg` и `-Rough.jpg`.
+
 ## Города и управление
 
 Выберите город в верхней части экрана. В Полтаве доступны пять отдельных 3D-сцен. В [Киеве](https://rodionzyablick.github.io/City-Live/#kyiv/golden/day), [Львове](https://rodionzyablick.github.io/City-Live/#lviv/opera/night) и [Одессе](https://rodionzyablick.github.io/City-Live/#odesa/odesa/night) есть ещё по три модели.

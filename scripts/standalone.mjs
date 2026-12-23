@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { build } from 'vite'
+import { scans } from '../frontend/src/materials.js'
 
 const read = (file) => readFileSync(file, 'utf8')
 function dataUri(file, type) {
@@ -10,6 +11,8 @@ const city = JSON.parse(read('content/poltava/city.json'))
 const guide = JSON.parse(read('content/poltava/places.json'))
 const details = JSON.parse(read('content/poltava/detail-photos.json'))
 const media = {}
+for (const scan of scans)
+  media[scan] = dataUri('frontend/public/media/materials/' + scan + '.webp', 'image/webp')
 // City guide photos travel as small previews only: the large ones would add about 5 MB.
 for (const file of [
   ...Object.values(city.photos).map((photo) => photo.file),

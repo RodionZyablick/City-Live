@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import markup from './scene.html?raw'
+import { scans } from './materials.js'
 import { mount } from './view.js'
 import city from '../../content/poltava/city.json'
 import guide from '../../content/poltava/places.json'
@@ -28,6 +29,9 @@ const media = Object.fromEntries(
     ...Object.values(details).map((photo) => photo.local),
   ].map((file) => [file, import.meta.env.BASE_URL + 'media/poltava/images/' + file]),
 )
+
+for (const scan of scans)
+  media[scan] = import.meta.env.BASE_URL + 'media/materials/' + scan + '.webp'
 
 for (const city of walks)
   for (const place of city.stops)

@@ -271,6 +271,7 @@ export function panorama(canvas, motion) {
       const g = canvas.getContext('2d')
       g.scale(scale, scale)
       skyline(g, w, h, city, time)
+      canvas.dataset.revision = [city, time, w, h].join('/')
       last = { city, time, w, h }
     }
     const offset = motion.matches ? 0 : Math.sin(yaw) * 3.2

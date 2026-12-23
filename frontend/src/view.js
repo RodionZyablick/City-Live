@@ -72,7 +72,7 @@ function mount(root, city, media) {
     map = $('#map'),
     stage = $('#stage')
   const outlines = new Map()
-  const render = renderer($('#model'), schedule, measure)
+  const render = renderer($('#model'), schedule, measure, media, $('#panorama'))
   const compact = matchMedia(
     '(max-width:820px), (max-width:1050px) and (max-height:600px), (max-width:1100px) and (pointer:coarse)',
   )
