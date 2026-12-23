@@ -1,7 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
-import { park } from '../frontend/src/atmosphere.js'
 import { lights } from '../frontend/src/engine.js'
 import { panorama } from '../frontend/src/panorama.js'
 
@@ -17,16 +16,24 @@ function withCanvas(t) {
   })
 }
 
-test('the waterfront stays finite past the edges of the parallax crop', (t) => {
+test('the daylight source has no visible disc or concentrated white flare', (t) => {
   withCanvas(t)
-  const g = createCanvas(390, 844).getContext('2d')
-  let count = 0
-  g.drawImage = (_, ...rect) => {
-    count++
-    assert.ok(rect.every(Number.isFinite), rect.join(','))
+  for (const [w, h] of [
+    [390, 844],
+    [1120, 700],
+  ]) {
+    const canvas = createCanvas(w, h)
+    canvas.style = {}
+    canvas.dataset = {}
+    const draw = panorama(canvas, { matches: true })
+    for (const time of [0, 1, 2]) {
+      const [x, y] = draw('poltava', time, w, h, 0)
+      const u = Math.round(((x - 0.5) / 1.07 + 0.5) * w)
+      const v = Math.round(((y - 0.5) / 1.07 + 0.5) * h)
+      const pixel = canvas.getContext('2d').getImageData(u, v, 1, 1).data
+      assert.ok(Math.max(...pixel.slice(0, 3)) < 248, 'overexposed light source ' + pixel.join(','))
+    }
   }
-  park(g, 390, 844, 'odesa', 2, 464, 0.78, 19)
-  assert.ok(count > 0)
 })
 
 test('the sky and the key light agree on the direction of dawn and sunset', (t) => {

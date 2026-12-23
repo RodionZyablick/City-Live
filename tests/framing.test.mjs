@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { colonnade, pose } from '../frontend/src/engine.js'
+import { gazeboGeometry, pose } from '../frontend/src/engine.js'
 import { estateModel, estatePose } from '../frontend/src/estate.js'
 import { halushkaModel, halushkaPose } from '../frontend/src/halushka.js'
 import { architecturePose, museumModel, columnModel } from '../frontend/src/architecture.js'
@@ -10,7 +10,7 @@ import { composeCamera, silhouette } from '../frontend/src/framing.js'
 const rest = { zoom: 1, tilt: 0, yaw: 0, target: [0, 0, 0], distance: 1, focus: 0 }
 const overview = { t: 0, point: [0, 0, 0], angle: 0 }
 const poltava = [
-  [{ geometry: colonnade, stride: 10 }, pose, 0.69],
+  [{ geometry: gazeboGeometry, stride: 11 }, pose, 0.69],
   [estateModel, estatePose, 1],
   [halushkaModel, halushkaPose, 1],
   [museumModel, architecturePose(museumModel), 1],

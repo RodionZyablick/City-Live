@@ -33,12 +33,40 @@ const recipes = {
     if(material==5.)return vec3(6.,2.95,.91);`,
 }
 
+// A shared set of finishes for metalwork, benches, stone, foliage and lanterns.
+export const streetSurface = `
+  bool leaf=material==23.||material==24.;
+  bool metal=material==20.||material==25.;
+  if(leaf)surface*=.79+.38*grit+.21*flecks;
+  if(material==28.||leaf)incidence=abs(dot(N,sun));
+  vec3 localLight=shade*(.93+.19*N.y)+tint*(.068+.85*shadow*incidence);
+  if(metal){
+    polish=material==25.?.86:.34;
+    float gloss=pow(max(0.,dot(N,normalize(view+sun))),36.);
+    localLight+=tint*gloss*shadow*polish+.27*pow(1.-abs(dot(N,view)),3.);
+  }
+  if(night>0.){
+    float pool=0.;
+    for(int i=0;i<lampCount;i++){
+      vec3 d=lamps[i]-p;
+      float falloff=max(0.,1.-dot(d,d)/26.);
+      pool+=falloff*falloff*(.31+.62*max(dot(N,d),0.));
+    }
+    localLight+=night*vec3(1.,.576,.26)*(.215+pool);
+  }
+  pixel=vec4(surface*localLight,1.);
+  if(material==26.)pixel.rgb=c*(.83+night*1.33);
+`
+
 export function surfaceShader(group = 'rotunda') {
   return `
   uniform highp sampler2DArray finishes;
   uniform sampler2D environment;
   uniform int loaded;
   vec3 recipe(){
+    if(material==21.)return vec3(3.,1.95,.81);
+    if(material==22.)return vec3(1.,2.1,.6);
+    if(material>=20.)return vec3(-1.,1.,0.);
     ${recipes[group]}
     return vec3(-1.,1.,0.);
   }

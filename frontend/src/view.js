@@ -1,3 +1,4 @@
+import { stride } from './mesh.js'
 import {
   pose,
   column,
@@ -138,7 +139,7 @@ function mount(root, city, media) {
           844,
           true,
         )
-    outlines.set(model, silhouette(neutral, vertices, model?.stride ?? 10, end))
+    outlines.set(model, silhouette(neutral, vertices, stride, end))
   }
   let captionBounds
   function compose(view, model) {

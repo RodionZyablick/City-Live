@@ -337,6 +337,7 @@ function palace(k) {
 export const odesa = [
   monument({
     build: opera,
+    grounds: 'opera',
     yaw: 0.67,
     tilt: 0.262,
     size: 34,
@@ -370,6 +371,7 @@ export const odesa = [
   }),
   monument({
     build: stairs,
+    grounds: 'stairs',
     openAir: true,
     yaw: 0.69,
     tilt: 0.507,
@@ -405,6 +407,7 @@ export const odesa = [
   }),
   monument({
     build: palace,
+    grounds: 'palace',
     yaw: -0.654,
     tilt: 0.289,
     size: 32,

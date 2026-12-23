@@ -1,3 +1,4 @@
+import { furnish } from './surroundings.js'
 import { clamp, mix, smooth, viewCamera } from './engine.js'
 import { strawHat, campfire } from './collectibles.js'
 import { meshBuilder, pigment, stride, seeded } from './mesh.js'
@@ -11,7 +12,7 @@ const gilt = pigment(0xf6b94f, 5),
 const green = pigment(0x486438, 6),
   path = pigment(0xcdbba3, 7)
 
-export function museumGeometry(lite = false, parts = []) {
+export function museumGeometry(lite = false, parts = [], motion = {}) {
   const mesh = meshBuilder(parts)
   const { part, box, beam, wall, triangle, quad, finish, bud } = mesh
   const ivory = pigment(0xf5ead0, 2),
@@ -249,10 +250,11 @@ export function museumGeometry(lite = false, parts = []) {
     bud([x, 13.31, z], [0.113, 0.155, 0.113], gilt)
   }
   strawHat(mesh, lite)
+  motion.lamps = new Float32Array(furnish(mesh, 'museum', lite))
   return finish()
 }
 
-export function columnGeometry(lite = false, parts = []) {
+export function columnGeometry(lite = false, parts = [], motion = {}) {
   const mesh = meshBuilder(parts)
   const { part, box, wall, beam, bud, finish } = mesh
   const { lathe, oval, tube } = roundMesh(mesh, lite)
@@ -468,6 +470,7 @@ export function columnGeometry(lite = false, parts = []) {
   tube(wreath, 0.034, gilt)
   if (!lite) for (const p of wreath) bud(p, [0.046, 0.058, 0.047], gilt)
   campfire(mesh, lite)
+  motion.lamps = new Float32Array(furnish(mesh, 'glory', lite))
   return finish()
 }
 

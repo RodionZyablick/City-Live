@@ -282,6 +282,7 @@ function michael(k) {
 export const kyiv = [
   monument({
     build: golden,
+    grounds: 'golden',
     yaw: 0.68,
     tilt: 0.275,
     size: 26,
@@ -314,6 +315,7 @@ export const kyiv = [
   }),
   monument({
     build: sophia,
+    grounds: 'sophia',
     yaw: -0.54,
     tilt: 0.369,
     size: 32,
@@ -346,6 +348,7 @@ export const kyiv = [
   }),
   monument({
     build: michael,
+    grounds: 'michael',
     clock: true,
     yaw: 0.24,
     tilt: 0.305,

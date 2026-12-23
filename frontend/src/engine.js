@@ -1,7 +1,9 @@
+import { meshBuilder, stride } from './mesh.js'
+import { furnish } from './surroundings.js'
 import { createOcclusion } from './occlusion.js'
 import { shadowShader } from './shadow-shader.js'
 import { createMaterials } from './materials.js'
-import { surfaceShader } from './surface-shader.js'
+import { streetSurface, surfaceShader } from './surface-shader.js'
 import { indexedMesh, vertexStream, vertexBytes } from './gpu-mesh.js'
 
 const { PI, sin, cos, hypot, min, max, abs } = Math
@@ -265,6 +267,24 @@ function colonnade(simple = false, parts = []) {
   }
   return new Float32Array(data)
 }
+// The downloadable rotunda retains its 10-field vertex layout. The live
+// scene adds the material index used by the street furniture in all cities.
+export function gazeboGeometry(lite = false, parts = [], motion = {}) {
+  const masonry = colonnade(lite, parts)
+  const first = masonry.length / 10
+  const gardenParts = []
+  const garden = meshBuilder(gardenParts)
+  motion.lamps = new Float32Array(furnish(garden, 'altanka', lite))
+  const surroundings = garden.finish()
+  for (const part of gardenParts) parts.push({ name: part.name, first: part.first + first })
+  const scene = new Float32Array(first * stride + surroundings.length)
+  for (let i = 0; i < first; i++) {
+    for (let j = 0; j < 10; j++) scene[i * stride + j] = masonry[i * 10 + j]
+  }
+  scene.set(surroundings, first * stride)
+  return scene
+}
+
 function viewCamera(yaw, tilt, radius, target, w, h, shift = [0, 0], f = min(h * 1.22, w * 1.02)) {
   const front = [sin(yaw) * cos(tilt), sin(tilt), cos(yaw) * cos(tilt)]
   const right = [cos(yaw), 0, -sin(yaw)],
@@ -420,7 +440,7 @@ function createProgram(gl, model) {
       if(glowPass){
         v=lamps[gl_VertexID]-eye;
         // Project just in front of the glass. Solid walls still occlude the halo.
-        v-=normalize(v)*.21;
+        v-=normalize(v)*${model?.isCity ? '.21' : '.38'};
         gl_PointSize=clamp(focalPixels*2.7/max(.2,-dot(front,v)),2.,128.);
       }
       float z=-dot(front,v);
@@ -508,6 +528,9 @@ function createProgram(gl, model) {
       surface=mix(surface,surface*vec3(.64,.56,.49)*(.86+.33*scale),chip);
       surface*=finishSample.rgb;
       float polish=.018;
+      if(material>=20.){
+        ${streetSurface}
+      }else{
       ${
         model?.surface ??
         `
@@ -557,6 +580,7 @@ function createProgram(gl, model) {
       pixel=vec4(surface*illumination+specular*tint*shadow,1.);
       `
       }
+      }
       if(scanned){
         // Rough surfaces scatter the highlight. Cavities retain a soft shade
         // under diffuse illumination, especially after sunset.
@@ -567,7 +591,7 @@ function createProgram(gl, model) {
       }
       // Preserve direct sunlight and self-lit glass in sheltered recesses.
       float indirect=1.-.82*incidence*shadow;
-      if(material!=10.${model?.litWindows ? ' && material!=4.' : ''})
+      if(material!=26. && material!=10.${model?.litWindows ? ' && material!=4.' : ''})
         pixel.rgb*=1.-vec3(.54,.51,.465)*shelter*indirect;
       if(material==11.)pixel.rgb=c*(.64+.28*incidence*shadow+.19*N.y);
       if(material==12.)pixel.rgb=c*(.84+.24*incidence+.23*night)+vec3(.68)*pow(max(0.,dot(normalize(view+sun),N)),44.);
@@ -603,11 +627,8 @@ function renderGL(canvas, gl, model, shadow, measure) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lettering)
     gl.generateMipmap(gl.TEXTURE_2D)
   }
-  const stride = model?.stride ?? 10
   const motion = {}
-  const vertices = model?.isCity
-    ? model.geometry(false, [], motion)
-    : (model?.geometry ?? colonnade)(false)
+  const vertices = (model?.geometry ?? gazeboGeometry)(false, [], motion)
   measure(model, vertices, motion.offset)
   const occlusion = createOcclusion(gl, vertices, stride, motion.offset, shadow.compact)
   const packed = indexedMesh(vertices, stride, motion.offset)
@@ -756,10 +777,7 @@ function softwareRenderer(canvas, measure) {
   let pixels, depth
   return (model) => {
     const motion = {}
-    const mesh = model?.isCity
-      ? model.geometry(true, [], motion)
-      : (model?.geometry ?? colonnade)(true)
-    const stride = model?.stride ?? 10
+    const mesh = (model?.geometry ?? gazeboGeometry)(true, [], motion)
     measure(model, mesh, motion.offset)
     return (v, light) => {
       if (motion.sample) mesh.set(motion.sample(v), motion.offset)
@@ -798,9 +816,9 @@ function softwareRenderer(canvas, measure) {
           0.055 + 0.67 * max(0, sun[0] * mesh[i + 3] + sun[1] * mesh[i + 4] + sun[2] * mesh[i + 5])
         const ambient = 0.91 + 0.14 * mesh[i + 4]
         // Per-face warm light for phones that only have Canvas 2D.
-        const material = model ? mesh[i + 10] : 0
+        const material = mesh[i + 10]
         const night = light.night ?? 0
-        const glow = material === 4 && model?.litWindows ? night : 0
+        const glow = material === 26 || (material === 4 && model?.litWindows) ? night : 0
         const lamp = !model ? 0.89 * Math.exp(-Math.abs(mesh[i + 1]) * 0.32) : 0.24
         const channel = (j) => {
           const warm = j === 0 ? 1 : j === 1 ? 0.59 : 0.22
@@ -925,7 +943,7 @@ function pose(progress, drag, focus, w, h, reduced) {
   const yaw = mix(-0.477, 0.28, orbit) + active * drag.yaw
   const tilt = mix(0.037, 0.225, orbit) + active * drag.tilt
   const distance = 70
-  const radius = mix(distance, 21, orbit) * mix(1, drag.zoom, active)
+  const radius = mix(distance, 23.7, orbit) * mix(1, drag.zoom, active)
   const center = [0, 4.35, 0]
   const target = center.map((v, i) => mix(v, focus.point[i], focus.t))
   const shiftX = (frame.x - w / 2) * (1 - orbit)
@@ -933,7 +951,7 @@ function pose(progress, drag, focus, w, h, reduced) {
   const shift = w > 740 ? [shiftX - 230 * focus.t, shiftY] : [shiftX, shiftY - h * 0.22 * focus.t]
   // Interpolate apparent size to avoid a zoom bump during the dolly.
   const lens = min(h * 0.984, w * 1.24)
-  const size = mix((1073 * frame.scale) / distance, lens / 21, orbit)
+  const size = mix((1073 * frame.scale) / distance, lens / 23.7, orbit)
   const focal = mix(size * mix(distance, 21, orbit), lens, focus.t)
   return viewCamera(
     mix(yaw, focus.angle, focus.t),

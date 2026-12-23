@@ -1,3 +1,4 @@
+import { furnish } from './surroundings.js'
 import { bicycle } from './collectibles.js'
 import { meshBuilder, pigment, seeded, stride } from './mesh.js'
 import { clamp, mix, smooth, viewCamera } from './engine.js'
@@ -44,7 +45,7 @@ const leaf = [0x39563a,0x72843c,0x508049,0x85914b,0x466837].map((c)=>pigment(c,8
 const bloom = [0xc94652,0xf4bb4e,0xffe6ac,0xbd4176,0xe67d39,0xac89d3].map((c)=>pigment(c,9))
 const brass = pigment(0xc18733,10)
 
-export function estateGeometry(lite = false, parts = []) {
+export function estateGeometry(lite = false, parts = [], motion = {}) {
   const m = meshBuilder(parts)
   const { part, quad, triangle, box, beam, wall, bud } = m
   const random = seeded(1969)
@@ -276,6 +277,7 @@ export function estateGeometry(lite = false, parts = []) {
     }
   }
   bicycle(m,lite)
+  motion.lamps = new Float32Array(furnish(m, 'estate', lite))
   return m.finish()
 }
 

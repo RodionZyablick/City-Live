@@ -321,6 +321,7 @@ function dominican(k) {
 export const lviv = [
   monument({
     build: theatre,
+    grounds: 'theatre',
     yaw: -0.316,
     tilt: 0.263,
     size: 32,
@@ -353,6 +354,7 @@ export const lviv = [
   }),
   monument({
     build: hall,
+    grounds: 'hall',
     clock: true,
     yaw: 0.37,
     tilt: 0.34,
@@ -386,6 +388,7 @@ export const lviv = [
   }),
   monument({
     build: dominican,
+    grounds: 'dominican',
     yaw: 0.482,
     tilt: 0.291,
     size: 30,

@@ -50,10 +50,9 @@ export const shadowShader = `
       vec2 delta=gl_FragCoord.xy*air.z-air.xy;
       float r2=dot(delta,delta);
       float dusk=(1.-smoothstep(.39,.78,sun.y))*(1.-night);
-      float haze=exp(-6.2*r2)*(.032+.165*dusk+.009*night);
-      float glare=exp(-68.*r2)*(.115+.26*dusk);
+      float haze=exp(-5.*r2)*(.026+.078*dusk+.009*night);
       float lit=0.;
-      if(haze+glare>.003){
+      if(haze>.003){
         float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
         vec3 start=projectLight(p)*.5+.5;
         vec3 stepRay=(projectLight(p+view*min(length(eye-p),bounds.w*.29))*.5+.5-start)/6.;
@@ -62,7 +61,7 @@ export const shadowShader = `
           lit+=texture(sunlight,samplePoint);
         }
       }
-      return tint*(.15+lit*.142)*(glare+haze);
+      return tint*(.15+lit*.142)*haze;
     }
 
     // A feathered ground plane catches long shadows beyond the pedestal.

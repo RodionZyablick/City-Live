@@ -1,5 +1,5 @@
 import { seeded } from './mesh.js'
-import { lightShafts, park } from './atmosphere.js'
+import { lightShafts } from './atmosphere.js'
 import { nightSky } from './night.js'
 
 // Zenith, middle sky, horizon, distant ridge, roofs, foreground and sunlight.
@@ -84,7 +84,7 @@ function skyline(g, w, h, city, time) {
   const horizon = h * (coast ? 0.55 : river ? 0.595 : 0.61)
   const scale = Math.min(h * 0.0014, w * 0.002)
   const xSun = w * (night ? (w < h ? 0.81 : 0.79) : time === 0 ? 0.27 : 0.794)
-  const ySun = h * (night ? (w < h ? 0.246 : 0.223) : time === 1 ? 0.26 : w < h ? 0.297 : 0.327)
+  const ySun = h * (night ? (w < h ? 0.246 : 0.223) : time === 1 ? 0.276 : 0.355)
   g.fillStyle = gradient(g, 0, h, [
     [0, top],
     [0.29, mid],
@@ -96,16 +96,9 @@ function skyline(g, w, h, city, time) {
   if (night) nightSky(g, w, h, xSun, ySun)
   else {
     clouds(g, w, h * 0.58, seed, haze)
-    const r = Math.max(7, 19 * scale)
+    // Keep the light broad, as if the sun were hidden behind the clouds.
     g.globalCompositeOperation = 'screen'
-    glow(g, xSun, ySun, h * 0.53, warm + 'a8')
-    glow(g, xSun, ySun, r * 5, warm)
-    glow(g, xSun, ySun, r * 5, '#ffefd88c', 0.055)
-    glow(g, xSun, ySun, r * 1.7, '#fff6c6')
-    g.beginPath()
-    g.arc(xSun, ySun, r, 0, 2 * Math.PI)
-    g.fillStyle = '#fff9df'
-    g.fill()
+    glow(g, xSun, ySun, h * 0.53, warm + '84')
     g.globalCompositeOperation = 'source-over'
   }
 
@@ -218,14 +211,7 @@ function skyline(g, w, h, city, time) {
     }
     g.globalAlpha = 1
   }
-  park(g, w, h, city, time, horizon, scale, seed)
   lightShafts(g, w, h, xSun, ySun, time, seed)
-  if (!night) {
-    g.globalCompositeOperation = 'screen'
-    glow(g, xSun, ySun, h * 0.235, warm + '8d')
-    glow(g, xSun, ySun, h * 0.182, '#ffecd651', 0.054)
-    g.globalCompositeOperation = 'source-over'
-  }
   const dusk = night || time === 2
   if (dusk) {
     g.globalCompositeOperation = 'screen'

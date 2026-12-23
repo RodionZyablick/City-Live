@@ -56,112 +56,15 @@ export function lightShafts(g, w, h, x, y, time, seed) {
   ctx.globalCompositeOperation = 'destination-in'
   ctx.globalAlpha = 1
   const mask = ctx.createRadialGradient(0, 0, 0, 0, 0, length)
-  mask.addColorStop(0, '#ffffff10')
+  mask.addColorStop(0.045, '#ffffff00')
   mask.addColorStop(0.17, '#fff')
   mask.addColorStop(0.52, '#ffffffb0')
   mask.addColorStop(1, '#ffffff00')
   ctx.fillStyle = mask
   ctx.fillRect(-x, -y, w, h)
   g.save()
-  g.globalAlpha = night ? 0.13 : day ? 0.35 : 0.72
+  g.globalAlpha = night ? 0.09 : day ? 0.32 : 0.56
   g.globalCompositeOperation = 'screen'
   g.drawImage(layer, 0, 0, w, h)
-  g.restore()
-}
-
-// Paint a small set of silhouettes once per sky. Reusing these stamps keeps
-// the number of leaf shapes independent of the screen width.
-function crown(rng, tall, coastal, time, colors) {
-  const [deep, middle, leaf, edge] = colors
-  const stamp = document.createElement('canvas')
-  stamp.width = 112
-  stamp.height = 144
-  const ctx = stamp.getContext('2d')
-  const side = time === 0 ? -1 : 1
-  const spread = tall ? 13 : coastal ? 44 : 38
-  const height = tall ? 107 : coastal ? 46 : 75
-  const tip = 10 + rng() * 12
-  const trunk = 51 + rng() * 10
-  ctx.fillStyle = deep
-  ctx.beginPath()
-  ctx.moveTo(53, 144)
-  ctx.lineTo(trunk, tip)
-  ctx.lineTo(58, 144)
-  ctx.fill()
-  for (let i = 0; i < 42; i++) {
-    const v = (42 - i) / 43
-    const radius = spread * Math.sin(Math.PI * v) ** (tall ? 0.62 : 0.45)
-    const x = trunk + (rng() - 0.5) * radius * 1.86
-    const y = tip + v * height
-    ctx.strokeStyle = deep
-    ctx.lineWidth = 1.3
-    ctx.beginPath()
-    ctx.moveTo(56, Math.min(y + 25, 141))
-    ctx.lineTo(x, y)
-    ctx.stroke()
-    const sunlit = side * (x - trunk) > radius * 0.39
-    const size = (0.64 + 0.59 * rng()) * (tall ? 7 : 13)
-    ctx.fillStyle = sunlit ? middle : deep
-    ctx.beginPath()
-    ctx.ellipse(x, y, size * 0.83, size, 0, 0, Math.PI * 2)
-    ctx.fill()
-    for (let j = 0; j < 47; j++) {
-      const a = rng() * Math.PI * 2
-      const dx = Math.sin(a) * size * (0.6 + 0.84 * rng())
-      const dy = Math.cos(a) * size * (0.5 + 1.13 * rng())
-      const highlight = sunlit && side * dx > 0 && dy < 1
-      ctx.fillStyle = highlight ? (rng() > 0.83 ? edge : leaf) : rng() < 0.78 ? deep : middle
-      ctx.fillRect(x + dx, y + dy, 1 + rng() * 3, 1 + rng() * 3.2)
-    }
-  }
-  return stamp
-}
-
-export function park(g, w, h, city, time, horizon, s, seed) {
-  const rng = seeded(3491 + seed)
-  const coastal = city === 'odesa'
-  const water = coastal || city === 'kyiv'
-  const colors = [
-    ['#222c3c', '#364153', '#675965', '#a2756e'],
-    ['#122e36', '#1f403c', '#4b6650', '#878958'],
-    ['#122532', '#253738', '#525044', '#9e6945'],
-    ['#061124', '#0b182b', '#142847', '#2d3f5b'],
-  ][time]
-  const trees = Array.from({ length: 6 }, (_, i) => crown(rng, i > 3, coastal, time, colors))
-  g.save()
-  for (let layer = 0; layer < 2; layer++) {
-    const line = (x) =>
-      horizon +
-      s * ((water ? 69 : 29) + layer * 27 + 8 * Math.sin(x * 0.018) + 3 * Math.cos(x * 0.05)) +
-      (water ? h * 0.47 * Math.max(0, 1 - Math.abs((2 * x) / w - 1)) ** 1.6 : 0)
-    g.globalAlpha = layer ? 0.95 : 0.63
-    const bank = g.createLinearGradient(0, horizon, 0, h)
-    bank.addColorStop(0, colors[1])
-    bank.addColorStop(0.47, colors[0])
-    bank.addColorStop(1, colors[0] + '00')
-    g.fillStyle = bank
-    g.beginPath()
-    g.moveTo(0, h)
-    for (let x = 0; x < w + 3; x += 2) g.lineTo(x, line(x) - rng() * 3 * s)
-    g.lineTo(w, h)
-    g.fill()
-    for (let x = -14 * s; x < w + 25 * s; x += s * (5 + 11 * rng())) {
-      const v = Math.abs(x / w - 0.5) * 2
-      if (water && v < 0.56) continue
-      const reach = water ? Math.min(1, (v - 0.55) * 2.4) : 0.5 + 0.5 * v * v
-      const tall = !coastal && rng() < 0.19
-      const rise = s * (tall ? 75 + 55 * rng() : 23 + 54 * rng()) * (layer ? 1 : 0.88) * reach
-      const width = rise * (tall ? 0.73 : coastal ? 1.35 : 0.89)
-      const tree = trees[tall ? 4 + Math.floor(rng() * 2) : Math.floor(rng() * 4)]
-      g.drawImage(tree, x - width * 0.5, line(x) - rise + 4 * s, width, rise)
-    }
-  }
-  // A layer of cool air over the nearest bank softens the skyline.
-  const mist = g.createLinearGradient(0, horizon - s * 21, 0, horizon + s * 117)
-  mist.addColorStop(0, colors[0] + '00')
-  mist.addColorStop(0.64, colors[0] + '75')
-  mist.addColorStop(1, colors[0] + '00')
-  g.fillStyle = mist
-  g.fillRect(0, 0, w, h)
   g.restore()
 }

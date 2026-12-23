@@ -1,3 +1,4 @@
+import { furnish } from '../surroundings.js'
 import { meshBuilder, pigment, seeded, stride } from '../mesh.js'
 import { roundMesh } from '../solids.js'
 const { PI, sin, cos } = Math
@@ -177,6 +178,7 @@ export function monument(spec) {
       const pieces = []
       kit.moving = (fn) => pieces.push(fn)
       spec.build(kit)
+      furnish(kit, spec.grounds, lite, kit.lamps)
       motion.lamps = new Float32Array(kit.lamps)
       kit.part('Hidden object')
       spec.egg.make(kit, spec.egg.point)

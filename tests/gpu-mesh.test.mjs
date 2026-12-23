@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { colonnade } from '../frontend/src/engine.js'
+import { colonnade, gazeboGeometry } from '../frontend/src/engine.js'
 import { estateModel } from '../frontend/src/estate.js'
 import { halushkaModel } from '../frontend/src/halushka.js'
 import { museumModel, columnModel } from '../frontend/src/architecture.js'
@@ -10,6 +10,7 @@ import { indexedMesh, vertexBytes } from '../frontend/src/gpu-mesh.js'
 test('all full-detail GPU buffers preserve every triangle and its surface attributes', () => {
   const models = [
     { geometry: colonnade, stride: 10 },
+    { geometry: gazeboGeometry, stride: 11 },
     estateModel,
     halushkaModel,
     museumModel,

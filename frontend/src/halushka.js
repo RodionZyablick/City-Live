@@ -1,3 +1,4 @@
+import { furnish } from './surroundings.js'
 import { amber } from './collectibles.js'
 import { meshBuilder, pigment, stride, seeded } from './mesh.js'
 import { revolve, roundMesh } from './solids.js'
@@ -14,7 +15,7 @@ const runner = pigment(0xab393f, 4)
 const edge = pigment(0xdca585, 4)
 const paving = pigment(0xb8a591, 5)
 
-export function halushkaGeometry(lite = false, parts = []) {
+export function halushkaGeometry(lite = false, parts = [], motion = {}) {
   const mesh = meshBuilder(parts)
   const { part, quad, box, beam, finish } = mesh
   const { lathe, oval, tube } = roundMesh(mesh, lite)
@@ -239,6 +240,7 @@ export function halushkaGeometry(lite = false, parts = []) {
     }
   }
   amber(mesh, lite)
+  motion.lamps = new Float32Array(furnish(mesh, 'halushka', lite))
   return finish()
 }
 
