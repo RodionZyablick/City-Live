@@ -1,3 +1,5 @@
+import { createOcclusion } from './occlusion.js'
+import { shadowShader } from './shadow-shader.js'
 import { createMaterials } from './materials.js'
 import { surfaceShader } from './surface-shader.js'
 import { indexedMesh, vertexStream, vertexBytes } from './gpu-mesh.js'
@@ -295,31 +297,31 @@ const lights = [
   {
     name: 'Світанок',
     sky: ['#728da5', '#f4c9ac', '#ffdeb0', '#887c60', '#415944'],
-    sun: [-0.93, 0.43, 0.23],
-    tint: [1, 0.78, 0.61],
-    shade: [0.54, 0.54, 0.61],
+    sun: [-0.94, 0.37, 0.24],
+    tint: [1.18, 0.82, 0.59],
+    shade: [0.48, 0.51, 0.635],
   },
   {
     name: 'День',
     sky: ['#3679a4', '#b2d7e2', '#f7f1d7', '#91a968', '#365435'],
-    sun: [0.56, 1, 0.45],
-    tint: [0.94, 0.93, 0.86],
-    shade: [0.56, 0.63, 0.71],
+    sun: [0.67, 1, 0.4],
+    tint: [1.05, 1, 0.89],
+    shade: [0.48, 0.57, 0.675],
   },
   {
     name: 'Захід',
     sky: ['#567b89', '#efb381', '#ffe3a9', '#99914d', '#2d5142'],
-    sun: [-0.92, 0.46, 0.33],
-    tint: [1, 0.77, 0.52],
-    shade: [0.6, 0.59, 0.62],
+    sun: [0.94, 0.4, 0.16],
+    tint: [1.26, 0.865, 0.48],
+    shade: [0.5, 0.515, 0.625],
   },
   {
     name: 'Ніч',
     night: 1,
     sky: ['#071c30', '#1e3c57', '#497384', '#234346', '#11282a'],
-    sun: [-0.32, 0.7, -0.5],
+    sun: [0.48, 0.68, -0.56],
     tint: [0.34, 0.45, 0.62],
-    shade: [0.19, 0.26, 0.38],
+    shade: [0.16, 0.225, 0.36],
   },
 ]
 // All landmarks use the same drawing surface and shadow map. Only the model
@@ -357,7 +359,15 @@ function createShadowMap(gl, compact) {
   gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 64, 64, 64, 0, gl.RED, gl.UNSIGNED_BYTE, voxels)
   gl.generateMipmap(gl.TEXTURE_3D)
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-  return { framebuffer, resolution, depthMap, density }
+  // Unit six samples raw depth for penumbra width without allocating a second map.
+  const raw = gl.createSampler()
+  gl.samplerParameteri(raw, gl.TEXTURE_COMPARE_MODE, gl.NONE)
+  gl.samplerParameteri(raw, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+  gl.samplerParameteri(raw, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+  gl.samplerParameteri(raw, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.samplerParameteri(raw, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.bindSampler(6, raw)
+  return { framebuffer, resolution, depthMap, density, raw, compact }
 }
 
 function createProgram(gl, model) {
@@ -375,7 +385,9 @@ function createProgram(gl, model) {
     uniform vec3 sun, lightRight, lightUp;
     uniform float shadowSpan;
     uniform highp vec3 lamps[24];
-    uniform bool glowPass;
+    uniform bool glowPass, groundPass, roundBase;
+    uniform vec4 bounds;
+    uniform vec3 base;
     vec3 projectLight(vec3 point) {
       vec3 q=point-vec3(0.,4.,0.);
       return vec3(dot(q,lightRight),dot(q,lightUp),-dot(q,sun))/shadowSpan;
@@ -399,7 +411,12 @@ function createProgram(gl, model) {
         gl_Position=vec4(projectLight(pos),1.);
         return;
       }
-      vec3 v=pos-eye;
+      if(groundPass){
+        vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+        p=vec3(0.,base.y-.008,0.);
+        p.xz=bounds.xz+1.92*corner*base.xz;
+      }
+      vec3 v=p-eye;
       if(glowPass){
         v=lamps[gl_VertexID]-eye;
         // Project just in front of the glass. Solid walls still occlude the halo.
@@ -420,28 +437,14 @@ function createProgram(gl, model) {
     flat in float material;
     uniform vec3 tint,shade,eye;
     uniform float night;
+    uniform vec3 air;
     uniform int lampCount;
     uniform bool depthPass;
     uniform sampler2D inscription;
-    uniform sampler2DShadow sunlight;
     uniform highp sampler3D density;
     out vec4 pixel;
     ${surfaceShader(model?.scanGroup)}
 
-    float visibility(vec3 N,float incidence){
-      vec3 coord=projectLight(p+.014*N)*.5+.5;
-      coord.z-=.00039+.00048*(1.-incidence);
-      vec2 texel=1./vec2(textureSize(sunlight,0));
-      // Four bilinear depth comparisons reproduce a 3x3 tent filter.
-      vec2 f=fract(coord.xy/texel+.5);
-      vec2 a=3.-2.*f,b=1.+2.*f;
-      vec2 lo=((-1.+f)/a-f)*texel;
-      vec2 hi=(1.+f/b-f)*texel;
-      return (a.x*a.y*texture(sunlight,coord+vec3(lo,0.))
-             +b.x*a.y*texture(sunlight,coord+vec3(hi.x,lo.y,0.))
-             +a.x*b.y*texture(sunlight,coord+vec3(lo.x,hi.y,0.))
-             +b.x*b.y*texture(sunlight,coord+vec3(hi,0.)))/16.;
-    }
     float grain(vec3 tile){
       vec3 cell=fract(tile*vec3(.1031,.1030,.0973));
       cell+=dot(cell,cell.yzx+33.33);
@@ -453,12 +456,16 @@ function createProgram(gl, model) {
       vec2 edge=1.-smoothstep(vec2(.001),width+.004,d);
       return max(edge.x,edge.y);
     }
+    ${shadowShader}
     void main(){
       if(depthPass){ pixel=vec4(1.);return; }
+      if(groundPass){ pixel=courtyard();return; }
       if(glowPass){
         vec2 d=gl_PointCoord-.5;
         float r2=dot(d,d);
-        float halo=.49*exp(-29.*r2)+.6*exp(-250.*r2);
+        float halo=.48*exp(-29.*r2)+.63*exp(-250.*r2);
+        vec2 streak=exp(-abs(d)*vec2(16.,10.)-abs(d.yx)*vec2(182.,114.));
+        halo+=dot(streak,vec2(.34,.24));
         pixel=vec4(vec3(1.,.55,.17)*night*halo,0.);
         return;
       }
@@ -491,7 +498,9 @@ function createProgram(gl, model) {
       vec4 finishSample=scanned?finishAt(choice,N):vec4(1.,1.,1.,.75);
       float roughness=finishSample.a;
       float incidence=max(0.,dot(N,sun));
-      float shadow=incidence>0.?visibility(N,incidence):0.;
+      vec3 plane=normalize(n);
+      float shadow=incidence>0.?visibility(plane,max(0.,dot(plane,sun))):0.;
+      float shelter=enclosure(dot(plane,view)<0.?-plane:plane);
       float occlusion=1.;
       float flecks=grain(floor(p*86.))-.5;
       float mottle=grain(floor(p*24.))-.5;
@@ -556,12 +565,21 @@ function createProgram(gl, model) {
         pixel.rgb+=tint*sheen*shadow*(1.-roughness)*(.062+.09*polish);
         pixel.rgb*=.96+.04*clamp(dot(N,normalize(n)),0.,1.);
       }
+      // Preserve direct sunlight and self-lit glass in sheltered recesses.
+      float indirect=1.-.82*incidence*shadow;
+      if(material!=10.${model?.litWindows ? ' && material!=4.' : ''})
+        pixel.rgb*=1.-vec3(.54,.51,.465)*shelter*indirect;
       if(material==11.)pixel.rgb=c*(.64+.28*incidence*shadow+.19*N.y);
       if(material==12.)pixel.rgb=c*(.84+.24*incidence+.23*night)+vec3(.68)*pow(max(0.,dot(normalize(view+sun),N)),44.);
       // Cool grazing moonlight brings out edge wear above the amber lights.
       float rimLight=pow(1.-clamp(dot(N,view),0.,1.),3.);
       float backLight=smoothstep(-.42,.68,dot(N,sun));
+      pixel.rgb+=tint*rimLight*backLight*shadow*(.08+.11*(1.-sun.y))*(1.-shelter);
       pixel.rgb+=night*vec3(.18,.29,.49)*rimLight*(.16+.84*backLight)*(.91+.18*grit);
+      pixel.rgb+=scattering(view);
+      // Roll off high luminance gradually to retain detail in white stone.
+      vec3 peak=max(pixel.rgb-.81,0.);
+      pixel.rgb+=peak/(1.+peak*4.4)-peak;
     }`,
   )
   gl.linkProgram(pr)
@@ -591,6 +609,7 @@ function renderGL(canvas, gl, model, shadow, measure) {
     ? model.geometry(false, [], motion)
     : (model?.geometry ?? colonnade)(false)
   measure(model, vertices, motion.offset)
+  const occlusion = createOcclusion(gl, vertices, stride, motion.offset, shadow.compact)
   const packed = indexedMesh(vertices, stride, motion.offset)
   const attributes = ['pos', 'normal', 'albedo', 'finish'].map((name) =>
     gl.getAttribLocation(pr, name),
@@ -627,6 +646,8 @@ function renderGL(canvas, gl, model, shadow, measure) {
   gl.uniform1i(loc('density'), 2)
   gl.uniform1i(loc('finishes'), 3)
   gl.uniform1i(loc('environment'), 4)
+  gl.uniform1i(loc('structure'), 5)
+  gl.uniform1i(loc('blockers'), 6)
   let lastMotion
   const draw = () => gl.drawElements(gl.TRIANGLES, count, indexType, 0)
   function paint(v, l) {
@@ -635,10 +656,17 @@ function renderGL(canvas, gl, model, shadow, measure) {
     gl.bindVertexArray(vao)
     if (shadow.light !== l || shadow.vao !== vao) {
       gl.uniform1f(loc('shadowSpan'), model?.shadowSpan ?? 9.5)
+      gl.uniform1i(loc('lampCount'), lampCount)
+      gl.uniform1i(loc('roundBase'), !model || model.roundBase === true)
+      gl.uniform4fv(loc('bounds'), occlusion.bounds)
+      gl.uniform3fv(loc('base'), occlusion.base)
       if (lampCount) {
-        gl.uniform1i(loc('lampCount'), lampCount)
         gl.uniform3fv(loc('lamps[0]'), motion.lamps)
       }
+      gl.activeTexture(gl.TEXTURE5)
+      gl.bindTexture(gl.TEXTURE_3D, occlusion.texture)
+      gl.activeTexture(gl.TEXTURE6)
+      gl.bindTexture(gl.TEXTURE_2D, null)
       gl.activeTexture(gl.TEXTURE1)
       const sun = unit(l.sun)
       const right = unit(cross([0, 1, 0], sun))
@@ -656,11 +684,19 @@ function renderGL(canvas, gl, model, shadow, measure) {
       draw()
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.bindTexture(gl.TEXTURE_2D, depthMap)
+      gl.activeTexture(gl.TEXTURE6)
+      gl.bindTexture(gl.TEXTURE_2D, depthMap)
       gl.uniform1i(loc('depthPass'), 0)
       shadow.light = l
       shadow.vao = vao
     }
     gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.uniform3f(
+      loc('air'),
+      (v.sunDisk[0] * canvas.width) / canvas.height,
+      1 - v.sunDisk[1],
+      1 / canvas.height,
+    )
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     for (const name of ['eye', 'front', 'right', 'up']) gl.uniform3fv(loc(name), v[name])
     gl.uniform2f(loc('shift'), (2 * v.shift[0]) / v.w, (-2 * v.shift[1]) / v.h)
@@ -677,6 +713,14 @@ function renderGL(canvas, gl, model, shadow, measure) {
         lastMotion = { elapsed: v.elapsed, minutes: v.minutes }
       }
       gl.drawArrays(gl.TRIANGLES, 0, moving.bytes.length / vertexBytes)
+    }
+    if (v.eye[1] > occlusion.base[1]) {
+      gl.bindVertexArray(vao)
+      gl.uniform1i(loc('groundPass'), 1)
+      gl.depthMask(false)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      gl.depthMask(true)
+      gl.uniform1i(loc('groundPass'), 0)
     }
     if (lampCount && l.night > 0) {
       gl.bindVertexArray(vao)
@@ -696,6 +740,7 @@ function renderGL(canvas, gl, model, shadow, measure) {
       gl.deleteVertexArray(animated.vao)
       gl.deleteBuffer(animated.buffer)
     }
+    gl.deleteTexture(occlusion.texture)
     gl.deleteBuffer(elements)
     gl.deleteVertexArray(vao)
     gl.deleteBuffer(buffer)
@@ -799,6 +844,7 @@ function renderer(canvas, onRestore, measure, media, sky) {
       gl.deleteFramebuffer(shadow.framebuffer)
       gl.deleteTexture(shadow.depthMap)
       gl.deleteTexture(shadow.density)
+      gl.deleteSampler(shadow.raw)
       shadow.materials?.dispose()
       shadow = null
     }

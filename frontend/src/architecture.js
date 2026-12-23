@@ -539,6 +539,7 @@ export const columnModel = {
   mineral: 'float(material==1.||material==2.||material==7.)',
   scanGroup: 'monument',
   shadowSpan: 14,
+  roundBase: true,
   surface,
   yaw: -0.36,
   tilt: 0.27,

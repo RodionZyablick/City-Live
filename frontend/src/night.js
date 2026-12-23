@@ -86,7 +86,7 @@ export function photoLights(canvas) {
 }
 
 // Paint the distant sky once per viewport. It stays off the WebGL render loop.
-export function nightSky(g, w, h) {
+export function nightSky(g, w, h, mx, my) {
   let seed = 6149
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -132,8 +132,6 @@ export function nightSky(g, w, h) {
     }
   }
   g.globalAlpha = 1
-  const mx = w * (w < h ? 0.81 : 0.79),
-    my = h * (w < h ? 0.246 : 0.223)
   const r = Math.max(12, Math.min(32, w * 0.043, h * 0.032))
   glow(mx, my, r * 7.7, '#aecbff47')
   glow(mx, my, r * 2.7, '#c5e4ff72')

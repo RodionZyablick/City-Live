@@ -104,7 +104,13 @@ const surface = `
   }else if(material==8.){
     float fibre=sin(115.*uv.y+8.*plaster+2.*sin(3.*uv.x));
     if(!scanned)surface*=.88+.13*fibre+.18*scale+.15*flecks-.14*seam(uv*vec2(.25,4.));
-  }else if(material==6.||material==14.){
+  }else if(material==6.){
+    float leafLight=smoothstep(.28,.73,.55*scale+.45*grit+.32*mottle);
+    surface*=.56+.63*leafLight+.33*flecks+.22*mottle;
+    // Thin leaves transmit warm backlight at the canopy edge.
+    float through=max(0.,dot(-view,sun))+.48*grazing;
+    emit=tint*vec3(.19,.21,.053)*through*leafLight*(1.-shelter)*(1.-night);
+  }else if(material==14.){
     if(!scanned)surface*=.76+.4*scale+.21*flecks+.27*mottle;
   }else if(material==10.){
     emit=vec3(1.,.69,.29)*(.45+night);
@@ -121,14 +127,14 @@ const surface = `
   if(material==5.)wash*=.46;
   light+=night*vec3(1.,.544,.207)*wash;
   light+=night*vec3(.12,.18,.29)*max(N.y,0.);
-  if(night>0. && N.y>.35 && (material==7.||material==1.||material==13.)){
+  if(night>0. && (material==7.||material==1.||material==13.||material==6.)){
     float pool=0.;
     for(int i=0;i<lampCount;i++){
       vec3 d=lamps[i]-p;
       float falloff=max(0.,1.-dot(d,d)/18.);
-      pool+=falloff*falloff*max(0.,d.y)*.69;
+      pool+=falloff*falloff*max(0.,dot(N,d))*.69;
     }
-    light+=night*vec3(1.,.53,.18)*pool*N.y;
+    light+=night*vec3(1.,.53,.18)*pool;
   }
   float specular=pow(max(0.,dot(normalize(view+sun),N)),36.)*polish;
   pixel=vec4(surface*light+specular*tint*shadow+emit,1.);
@@ -353,6 +359,7 @@ function studio(lite, parts) {
   }
   function tree(x, y, z, h, broad = true) {
     const r = h * (broad ? 0.245 : 0.107)
+    const scatter = seeded(Math.round(x * 3111 + z * 751 + h * 463))
     beam([x, y, z], [x, y + h * 0.7, z], h * 0.065, h * 0.061, walnut)
     const colors = [0x365e3e, 0x517638, 0x6b8a43, 0x355b32, 0x77984b]
     const leaf = (i) => pigment(colors[i % colors.length], 6)
@@ -368,6 +375,26 @@ function studio(lite, parts) {
           rough: 0.42,
         })
         if (broad) beam([x, y + h * 0.26, z], [u, y + h * height, v], 0.08, 0.08, walnut)
+        // Small offset sprays break up the silhouette and cast dappled shadows.
+        // A separate stream keeps the planting plan unchanged on low detail.
+        for (let j = 0; j < (h > 3 ? 14 : 6); j++) {
+          const angle = a + scatter() * 3.9 - 1.95
+          const slope = scatter() * 2.7 - 1.15
+          const dx = sin(angle),
+            dz = cos(angle)
+          const bx = u + r * 0.6 * dx * cos(slope),
+            by = y + h * (height + 0.17 * sin(slope)),
+            bz = v + r * 0.6 * dz * cos(slope)
+          const w = r * (0.062 + 0.121 * scatter())
+          const s = w * (0.28 + scatter())
+          quad(
+            [bx - dx * w, by - s, bz - dz * w],
+            [bx - dz * w, by, bz + dx * w],
+            [bx + dx * w, by + s * 1.24, bz + dz * w],
+            [bx + dz * w, by - s * 0.5, bz - dx * w],
+            leaf(i + j + 2),
+          )
+        }
       })
   }
   function lantern(x, y, z, h = 2.24) {

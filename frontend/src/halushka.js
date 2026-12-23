@@ -287,6 +287,7 @@ export const halushkaModel = {
   mineral: 'material==1.?.38:float(material==2.||material==5.)',
   scanGroup: 'bowl',
   shadowSpan: 11.3,
+  roundBase: true,
   surface,
 }
 

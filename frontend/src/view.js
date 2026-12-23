@@ -266,12 +266,13 @@ function mount(root, city, media) {
     if (!w || !h) return
     if (picker.active) {
       if (viewer.model) {
-        drawSky(picker.cityId, time, w, h, viewer.camera.yaw)
+        const sunDisk = drawSky(picker.cityId, time, w, h, viewer.camera.yaw)
         visible($('#tools'), panel.open ? 0 : 1)
         stage.style.pointerEvents = 'auto'
         stage.setAttribute('aria-hidden', 'false')
         const { view, search } = viewer.frame(w, h, annotations, panel.open, (camera) => {
           camera.minutes = minutesNow
+          camera.sunDisk = sunDisk
           render.draw(camera, illumination, viewer.model, compose)
         })
         picker.search(view, time === 3, search)
@@ -309,7 +310,7 @@ function mount(root, city, media) {
     const cover = covers[frame.photo]?.naturalWidth ? frame.cover : 0
     const heroOpacity = scene === 0 && ready ? 1 - fade : 0
     if (mapOpacity < 1 && cover < 1 && heroOpacity < 1 && (p > 0 || ready || photo.hidden)) {
-      drawSky('poltava', time, w, h, dolly.yaw)
+      view.sunDisk = drawSky('poltava', time, w, h, dolly.yaw)
       render.draw(view, illumination, models[scene], compose)
     }
     if (scene === 0) {

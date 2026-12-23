@@ -1,4 +1,5 @@
 import { seeded } from './mesh.js'
+import { lightShafts, park } from './atmosphere.js'
 import { nightSky } from './night.js'
 
 // Zenith, middle sky, horizon, distant ridge, roofs, foreground and sunlight.
@@ -82,8 +83,8 @@ function skyline(g, w, h, city, time) {
   const river = city === 'kyiv'
   const horizon = h * (coast ? 0.55 : river ? 0.595 : 0.61)
   const scale = Math.min(h * 0.0014, w * 0.002)
-  const xSun = w * (time === 0 ? 0.27 : 0.794)
-  const ySun = h * (time === 1 ? 0.276 : 0.355)
+  const xSun = w * (night ? (w < h ? 0.81 : 0.79) : time === 0 ? 0.27 : 0.794)
+  const ySun = h * (night ? (w < h ? 0.246 : 0.223) : time === 1 ? 0.26 : w < h ? 0.297 : 0.327)
   g.fillStyle = gradient(g, 0, h, [
     [0, top],
     [0.29, mid],
@@ -92,7 +93,7 @@ function skyline(g, w, h, city, time) {
     [1, ground],
   ])
   g.fillRect(0, 0, w, h)
-  if (night) nightSky(g, w, h)
+  if (night) nightSky(g, w, h, xSun, ySun)
   else {
     clouds(g, w, h * 0.58, seed, haze)
     const r = Math.max(7, 19 * scale)
@@ -217,6 +218,14 @@ function skyline(g, w, h, city, time) {
     }
     g.globalAlpha = 1
   }
+  park(g, w, h, city, time, horizon, scale, seed)
+  lightShafts(g, w, h, xSun, ySun, time, seed)
+  if (!night) {
+    g.globalCompositeOperation = 'screen'
+    glow(g, xSun, ySun, h * 0.235, warm + '8d')
+    glow(g, xSun, ySun, h * 0.182, '#ffecd651', 0.054)
+    g.globalCompositeOperation = 'source-over'
+  }
   const dusk = night || time === 2
   if (dusk) {
     g.globalCompositeOperation = 'screen'
@@ -241,6 +250,7 @@ function skyline(g, w, h, city, time) {
     [1, ground],
   ])
   g.fillRect(0, 0, w, h)
+  return [xSun / w, ySun / h]
 }
 
 export function panorama(canvas, motion) {
@@ -270,11 +280,12 @@ export function panorama(canvas, motion) {
       canvas.height = Math.ceil(h * scale)
       const g = canvas.getContext('2d')
       g.scale(scale, scale)
-      skyline(g, w, h, city, time)
+      const disk = skyline(g, w, h, city, time)
       canvas.dataset.revision = [city, time, w, h].join('/')
-      last = { city, time, w, h }
+      last = { city, time, w, h, disk }
     }
     const offset = motion.matches ? 0 : Math.sin(yaw) * 3.2
     canvas.style.transform = 'translateX(' + offset + '%) scale(1.07)'
+    return [(last.disk[0] - 0.5) * 1.07 + 0.5 + offset / 100, (last.disk[1] - 0.5) * 1.07 + 0.5]
   }
 }
