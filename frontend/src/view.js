@@ -17,7 +17,7 @@ import {
 } from './engine.js'
 import { journal } from './secrets.js'
 import { photoLights } from './night.js'
-import { createPacer } from './pacing.js'
+import { createPacer, motionMeter } from './pacing.js'
 import { panorama } from './panorama.js'
 import { sceneTransitions } from './transitions.js'
 import { composeCamera, modelArea, silhouette } from './framing.js'
@@ -276,8 +276,7 @@ function mount(root, city, media) {
         const { view, search } = viewer.frame(w, h, annotations, panel.open, (camera) => {
           camera.minutes = minutesNow
           camera.sunDisk = sunDisk
-          fitCanvas()
-          building(!render.draw(camera, illumination, viewer.model, compose))
+          building(!drawScene(camera, viewer.model))
         })
         picker.search(view, time === 3, search)
       }
@@ -318,8 +317,7 @@ function mount(root, city, media) {
     let heroOpacity = scene === 0 && ready ? 1 - fade : 0
     if (mapOpacity < 1 && cover < 1 && heroOpacity < 1 && (p > 0 || ready || photo.hidden)) {
       view.sunDisk = drawSky('poltava', time, w, h, dolly.yaw)
-      fitCanvas()
-      const waiting = !render.draw(view, illumination, models[scene], compose)
+      const waiting = !drawScene(view, models[scene])
       // Hold the photograph of this landmark until its model can be shown.
       if (waiting && scene === 0 && ready) heroOpacity = 1
       if (waiting && scene === frame.photo && covers[scene]?.naturalWidth) cover = 1
@@ -419,17 +417,19 @@ function mount(root, city, media) {
             : '3D-модель'
   }
   const pacer = createPacer()
-  let density = 1,
-    restId
-  function fitCanvas() {
-    pacer.frame(performance.now())
-    clearTimeout(restId)
-    if (pacer.scale < 1)
-      restId = setTimeout(() => {
-        pacer.rest()
-        schedule()
-      }, 160)
+  const meter = motionMeter(pacer, {
+    request: (f) => requestAnimationFrame(f),
+    cancel: (id) => cancelAnimationFrame(id),
+    onRest: () => {
+      if (render.canvas.width !== Math.round(w * density)) schedule()
+    },
+  })
+  let density = 1
+  function drawScene(view, model) {
     sizeCanvas()
+    const ready = render.draw(view, illumination, model, compose)
+    if (ready) meter.drawn()
+    return ready
   }
   function sizeCanvas() {
     const d = density * pacer.scale
@@ -1440,7 +1440,7 @@ function mount(root, city, media) {
     mapController?.dispose()
     render.dispose()
     clearTimeout(toastId)
-    clearTimeout(restId)
+    meter.stop()
     clearInterval(timer)
     controller.abort()
     window.removeEventListener('online', loadWeather)
