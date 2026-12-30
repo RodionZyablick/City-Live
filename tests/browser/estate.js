@@ -5,7 +5,7 @@ async (page) => {
   page.setDefaultTimeout(5000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await button('Почати подорож').click()
+  await button('До альтанки').click()
   await button('Вісім колон').waitFor()
   await button('Карта').click()
   await page.getByRole('button', { name: /02.*Музей-садиба/ }).click()

@@ -79,12 +79,11 @@ canvas,
 }
 .explore #shade {
   background:
-    linear-gradient(#061f30bc, transparent 23%, transparent 68%, #0a211dd9),
+    linear-gradient(#061f30a6, transparent 23%, transparent 76%, #0a211dc4),
     radial-gradient(ellipse 40% 48% at 7% 13%, #102f38ed, transparent);
 }
 header,
 footer,
-.kicker,
 .cta {
   animation: fadeIn 0.74s both;
 }
@@ -231,7 +230,6 @@ nav {
   text-align: center;
   width: 65%;
 }
-.kicker,
 .tag {
   text-transform: uppercase;
   display: flex;
@@ -241,13 +239,6 @@ nav {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.37em;
-}
-.kicker:before,
-.kicker:after {
-  content: '';
-  width: 46px;
-  height: 1px;
-  background: #ffebbaad;
 }
 h1,
 h2,
@@ -279,7 +270,7 @@ h1 span {
 }
 .sub {
   font-size: clamp(17px, 1.72vw, 28px);
-  letter-spacing: 0.035em;
+  text-wrap: balance;
   animation: appear 0.9s 0.32s both;
 }
 .cta {
@@ -301,7 +292,7 @@ h1 span {
 footer {
   bottom: clamp(14px, 4vh, 55px);
   font:
-    500 14px 'Inter Variable',
+    500 14px 'Manrope Variable',
     Arial,
     sans-serif;
   letter-spacing: 0.03em;
@@ -413,6 +404,25 @@ h2 {
   gap: 2px;
   font-size: 10px;
 }
+.building #model {
+  visibility: hidden;
+}
+/* Appears only when a scene takes noticeably long to prepare. */
+.building::after {
+  content: 'Готуємо модель';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  text-shadow: 0 1px 12px #18302f;
+  animation: building 0.3s 0.6s both;
+}
+@keyframes building {
+  from {
+    opacity: 0;
+  }
+}
 #stage,
 #model {
   touch-action: pan-y;
@@ -441,19 +451,20 @@ h2 {
     0 0 0 7px #fff4,
     0 3px 14px #142b2866;
   font:
-    500 13px 'Inter Variable',
+    500 13px 'Manrope Variable',
     sans-serif;
 }
 .spot {
-  min-width: 30px;
-  min-height: 30px;
-  width: 30px;
-  height: 30px;
-  font-size: 11px;
+  min-width: 28px;
+  min-height: 28px;
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
   font-weight: 700;
-  box-shadow:
-    0 0 0 4px #fff4,
-    0 2px 10px #142b2866;
+  background: var(--milk);
+  color: var(--pine);
+  border: 0;
+  box-shadow: 0 2px 10px #142b2859;
 }
 .spot:before {
   content: '';
@@ -1007,7 +1018,7 @@ dialog.detail::backdrop {
   border-width: 0 2px 2px;
   height: 7px;
   font:
-    600 11px/0 'Inter Variable',
+    600 11px/0 'Manrope Variable',
     sans-serif;
   text-align: center;
   white-space: nowrap;
@@ -1495,9 +1506,6 @@ dialog.wide {
     min-width: 39px;
     min-height: 39px;
   }
-  .kicker {
-    font-size: 10px;
-  }
 }
 @media (max-height: 530px) {
   #osm {
@@ -1630,9 +1638,6 @@ dialog.wide {
   #hero {
     top: 51%;
   }
-  .kicker {
-    font-size: 10px;
-  }
   .sub {
     font-size: 14px;
   }
@@ -1674,9 +1679,6 @@ dialog.wide {
   }
   .cta {
     min-height: 45px;
-  }
-  .kicker {
-    font-size: 10px;
   }
   #format {
     bottom: 29px;

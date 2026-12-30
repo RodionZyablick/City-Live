@@ -125,7 +125,7 @@ export function modelViewer({ $, animate, schedule, motion, stopCamera }) {
         btn.className = 'spot'
         btn.title = item[0]
         btn.setAttribute('aria-label', item[0])
-        btn.textContent = '0' + (i + 1)
+        btn.textContent = String(i + 1)
         btn.onclick = () => inspect(item)
         return btn
       }),

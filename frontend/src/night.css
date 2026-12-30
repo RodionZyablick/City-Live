@@ -89,6 +89,7 @@
 .night #cityPins button {
   background-color: #6d422c;
   border-color: #ffe1aa;
+  color: #fff4dc;
 }
 @media (max-width: 950px) {
   #trip:not(.inCity) #frame #night {

@@ -5,7 +5,7 @@ import { nightSky } from './night.js'
 // Zenith, middle sky, horizon, distant ridge, roofs, foreground and sunlight.
 const palettes = [
   ['#223554', '#898bbc', '#ffcca4', '#ad7891', '#594f71', '#1d3044', '#ffb6a2'],
-  ['#184d7b', '#65b6de', '#f9edd1', '#91abb0', '#446e81', '#173348', '#fff3c6'],
+  ['#3f7fae', '#8fc4de', '#f3ecd9', '#a9bdbb', '#7f9c98', '#4d6b5c', '#fff3c6'],
   ['#183250', '#697e9a', '#ffbf7c', '#bc7b62', '#654e57', '#142b3a', '#ffae50'],
   ['#040c22', '#0b2050', '#864e61', '#3d4266', '#152742', '#05152b', '#b5d9ff'],
 ]
@@ -75,7 +75,9 @@ function clouds(g, w, h, seed, color) {
 }
 
 function skyline(g, w, h, city, time) {
-  const [top, mid, haze, far, roof, ground, warm] = palettes[time]
+  const [top, mid, haze, far, roof, land, warm] = palettes[time]
+  // By day the foreground is the hillside, or the open sea in Odesa.
+  const ground = city === 'odesa' && time === 1 ? '#3d7184' : land
   const seed = { poltava: 421, kyiv: 832, lviv: 91, odesa: 19 }[city]
   const rng = seeded(seed)
   const night = time === 3
@@ -155,7 +157,7 @@ function skyline(g, w, h, city, time) {
           g.lineTo(x + width + 1, y)
           g.fill()
           g.fillRect(x + width * 0.27, y - 8 * s, 1.6 * s, 8 * s)
-          if (rng() < 0.073 && !coast) spire(x, y, s * (0.52 + 0.54 * rng()))
+          if (rng() < 0.02 && !coast) spire(x, y, s * (0.52 + 0.54 * rng()))
         }
         for (let u = x + s; u < x + width - 2 * s; u += 4 * s)
           for (let v = y + 3 * s; v < y + height; v += 5 * s) if (rng() < 0.27) lights.push([u, v])
