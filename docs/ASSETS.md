@@ -20,7 +20,7 @@
 | `house-1440.webp` | [Ріг білої хати з різьбленими опорами під дахом](<https://commons.wikimedia.org/wiki/File:Садіба_музей_котляра30.jpg>) | Max Bond | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `winter-1440.webp` | [Засніжена садиба на тлі бань Успенського собору](<https://commons.wikimedia.org/wiki/File:Садиба_письменника_І._П._Котляревського_ALX7029_09.jpg>) | Alexander Skrypnyk | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 
-Файлы `lilacs-1080.webp` и `lilacs-1920.webp` — дополнительные размеры того же кадра Miletanto.
+Файлы `lilacs-1080.webp` и `lilacs-1920.webp` — дополнительные размеры того же кадра Miletanto. Из него же `scripts/social-preview.mjs` собирает превью `frontend/public/social.jpg` (обрезка, затемнение, подпись; лицензия CC BY-SA 4.0).
 Для сайта также подготовлены `yard-960.webp` (Бондар Володимир) и две миниатюры карты — `gate-240.webp` (Nataliya Shestakova) и `panorama-240.webp` (V1snyk). Их лицензии совпадают с указанными для соответствующих оригиналов. Даты снимков усадьбы взяты из карточек Commons. Архивная открытка и съёмка двора 2021 года показывают усадьбу с разных сторон.
 
 ### Места, маршруты и поездки
@@ -111,4 +111,4 @@
 
 ## Шрифты и библиотеки
 
-Lora, Manrope и Inter распространяются по SIL OFL 1.1. Шрифты поставляются из пакетов Fontsource. Тексты лицензий включены в [уведомления](../frontend/public/THIRD-PARTY-NOTICES.txt) и в автономную сборку.
+Lora и Manrope распространяются по SIL OFL 1.1. Шрифты поставляются из пакетов Fontsource. Тексты лицензий включены в [уведомления](../frontend/public/THIRD-PARTY-NOTICES.txt) и в автономную сборку.

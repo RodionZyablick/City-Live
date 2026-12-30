@@ -15,7 +15,10 @@ test('the production entry and its styles load under the Pages project path', ()
   }
 
   const html = readFileSync(new URL('index.html', dist), 'utf8')
-  const assets = Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g), (match) => match[1])
+  const links = html.replace(/<link rel="canonical"[^>]*>/, '')
+  const assets = Array.from(links.matchAll(/\s(?:src|href)="([^"]+)"/g), (match) => match[1])
+  const [, preload] = html.match(/imagesrcset="([^"]+)"/)
+  assets.push(...preload.split(',').map((item) => item.trim().split(' ')[0]))
   assert.ok(assets.some((path) => path.endsWith('.js')))
   assert.ok(assets.some((path) => path.endsWith('.css')))
   for (const path of assets) {
@@ -27,4 +30,17 @@ test('the production entry and its styles load under the Pages project path', ()
       checkAsset(font, new URL(path, site))
     }
   }
+})
+
+test('link previews and crawlers get files that exist on the published site', () => {
+  const html = readFileSync(new URL('index.html', dist), 'utf8')
+  const [, preview] = html.match(/property="og:image" content="([^"]+)"/)
+  assert.ok(preview.startsWith(site.href))
+  assert.ok(statSync(new URL(preview.slice(site.href.length), dist)).size < 300000)
+
+  const manifest = JSON.parse(readFileSync(new URL('manifest.webmanifest', dist), 'utf8'))
+  for (const { src } of manifest.icons) assert.ok(statSync(new URL(src, dist)).isFile())
+  const robots = readFileSync(new URL('robots.txt', dist), 'utf8')
+  assert.ok(robots.includes(site.href + 'sitemap.xml'))
+  assert.match(html, /<noscript>[\s\S]*<h1>CityLive<\/h1>/)
 })

@@ -1,0 +1,17 @@
+{
+  "name": "CityLive",
+  "short_name": "CityLive",
+  "description": "Пам’ятки Полтави, Києва, Львова й Одеси у 3D",
+  "lang": "uk",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#163b33",
+  "theme_color": "#163b33",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

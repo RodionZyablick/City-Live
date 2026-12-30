@@ -54,7 +54,7 @@ const result = await build({
   },
 })
 const script = result[0].output.find((item) => item.type === 'chunk').code
-const fonts = ['lora', 'manrope', 'inter'].map(embedFont).join('\n')
+const fonts = ['lora', 'manrope'].map(embedFont).join('\n')
 const notices = read('frontend/public/THIRD-PARTY-NOTICES.txt').replaceAll('-->', '--&gt;')
 const html = `<!doctype html>
 <html lang="uk">
