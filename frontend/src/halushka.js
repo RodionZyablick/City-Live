@@ -9,7 +9,7 @@ const bowl = pigment(0x974932, 1)
 const lip = pigment(0xbc7150, 1)
 const bronze = pigment(0x6e392c, 1)
 const umber = pigment(0x583126, 1)
-const granite = pigment(0xeee0c4, 2)
+const granite = pigment(0xf3dfb9, 2)
 const oak = pigment(0x754132, 3)
 const runner = pigment(0xab393f, 4)
 const edge = pigment(0xdca585, 4)
@@ -286,7 +286,7 @@ const surface = `
 export const halushkaModel = {
   geometry: halushkaGeometry,
   stride,
-  mineral: 'material==1.?.38:float(material==2.||material==5.)',
+  mineral: 'material==1.?.38:material==2.?.06:float(material==5.)',
   scanGroup: 'bowl',
   shadowSpan: 11.3,
   roundBase: true,

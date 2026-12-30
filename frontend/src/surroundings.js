@@ -10,6 +10,7 @@ function streetKit(mesh, lite, lamps) {
   const { beam, wall, quad, bud } = mesh
   const { oval, lathe } = roundMesh(mesh, lite)
   const random = seeded(19247)
+  const scatter = seeded(5281)
   const iron = pigment(0x29383b, 20),
     oak = pigment(0x9d613c, 21),
     stone = pigment(0xd2bfa5, 22)
@@ -135,53 +136,72 @@ function streetKit(mesh, lite, lamps) {
       if (flower != null) bud([x, y + r * 1.32, z], [r * 0.44, r * 0.43, r * 0.44], petals[flower])
       return
     }
-    oval([x, y + 0.47 * r, z], [r, 0.78 * r, r], paint, { sides: 5, rows: 3, rough: 0.27 })
-    for (let i = 0; i < 12; i++) {
-      const a = i * 2.4
-      const u = sin(a) * r,
-        v = cos(a) * r
-      const h = y + r * (0.77 + 0.75 * random()),
-        l = 0.43 + 0.75 * random()
+    // A low rounded cushion hides the soil under the arching leaves.
+    oval([x, y + 0.34 * r, z], [r * 0.8, 0.5 * r, r * 0.8], leaves[2], {
+      sides: 9,
+      rows: 5,
+      rough: 0.16,
+    })
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4 + scatter() * 0.7
+      const u = sin(a),
+        v = cos(a)
+      // Inner leaves stand up, outer ones bend over the rim.
+      const out = Math.sqrt((i + 0.5) / 26)
+      const reach = r * (0.3 + 0.78 * out),
+        rise = r * (1.42 - 0.72 * out + 0.2 * scatter())
+      const half = r * (0.1 + 0.07 * scatter())
+      const at = (t, side, h) => [x + u * reach * t + v * side, y + h, z + v * reach * t - u * side]
       quad(
-        [x + u * 0.32, y + r * 0.48, z + v * 0.32],
-        [x + u * 0.72 - v * 0.22, y * 0.3 + h * 0.7 + 0.057 * r, z + v * 0.72 + u * 0.22],
-        [x + u * l, h, z + v * l],
-        [x + u * 0.62 + v * 0.23, h - 0.29 * r, z + v * 0.62 - u * 0.23],
-        leaves[i % 5],
+        at(0.12, 0, r * 0.3),
+        at(0.62, half, rise),
+        at(1, 0, rise * (0.62 + 0.3 * scatter())),
+        at(0.62, -half, rise),
+        leaves[(i + Math.floor(scatter() * 2)) % 5],
+        0.8 + 0.25 * scatter(),
       )
     }
     if (flower == null) return
-    for (let i = 0; i < 5; i++) {
-      const a = i * 2.4,
-        u = x + r * 0.59 * sin(a),
-        v = z + r * 0.59 * cos(a)
-      const h = y + r * (1.085 + random() * 0.43)
-      const color = petals[flower]
-      const radius = r * (0.175 + 0.105 * random())
-      const dx = 0.034 * r * cos(a),
-        dz = -0.034 * r * sin(a)
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4 + 0.5,
+        out = r * 0.86 * Math.sqrt((i + 0.4) / 7)
+      const u = sin(a),
+        v = cos(a)
+      const h = y + r * (1.62 - 0.5 * (out / r) + 0.22 * scatter())
+      const radius = r * (0.17 + 0.05 * scatter())
+      const lean = 0.55 * (out / r)
+      // The bloom faces up and slightly away from the middle of the plant.
+      const petal = (k, d, lift) => {
+        const across = Math.cos(k) * d,
+          along = Math.sin(k) * d
+        return [
+          x + u * (out + along + lift * lean) + v * across,
+          h - along * lean + lift,
+          z + v * (out + along + lift * lean) - u * across,
+        ]
+      }
+      const foot = [x + u * out * 0.5, y + r * 0.6, z + v * out * 0.5]
+      const stem = 0.035 * r
       quad(
-        [x - dx, y + 0.51 * r, z - dz],
-        [u - dx, h, v - dz],
-        [u + dx, h, v + dz],
-        [x + dx, y + 0.51 * r, z + dz],
-        leaves[i],
+        [foot[0] - v * stem, foot[1], foot[2] + u * stem],
+        petal(PI, stem, 0),
+        petal(0, stem, 0),
+        [foot[0] + v * stem, foot[1], foot[2] - u * stem],
+        leaves[0],
       )
-      // Two crossed petal fans catch light at different camera elevations.
-      quad(
-        [u - radius, h, v],
-        [u, h + 0.31 * radius, v + radius],
-        [u + radius, h, v],
-        [u, h + 0.45 * radius, v - radius],
-        color,
-      )
-      quad(
-        [u - radius, h + radius * 0.64, v],
-        [u, h - radius, v - 0.21 * radius],
-        [u + radius, h + 0.57 * radius, v],
-        [u, h + radius, v + 0.22 * radius],
-        color,
-      )
+      for (let k = 0; k < 6; k++) {
+        const b = (k * PI) / 3
+        quad(
+          petal(b, radius * 0.1, 0),
+          petal(b + 0.46, radius * 0.72, radius * 0.24),
+          petal(b, radius * 1.12, radius * 0.3),
+          petal(b - 0.46, radius * 0.72, radius * 0.24),
+          petals[flower],
+          k % 2 ? 1 : 0.9,
+        )
+      }
+      const middle = (k) => petal((k * PI) / 2, radius * 0.26, radius * 0.17)
+      quad(middle(0), middle(1), middle(2), middle(3), petals[3])
     }
   }
   function urn(x, y, z, color = 1, r = 0.49) {
