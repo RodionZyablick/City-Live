@@ -35,8 +35,9 @@ async page=>{
    await page.screenshot({path:'panorama-'+id+'.jpg',quality:94})
    results.push([id,await page.evaluate(()=>({...window.meters}))])
  }
+ // Rotunda, the estate prepared in advance, and one program for all cities.
  const {buffers,programs}=results.at(-1)[1]
- if(programs!==2||!buffers||buffers>25000000)errors.push('Unexpected model allocations '+JSON.stringify(results))
+ if(programs!==3||!buffers||buffers>25000000)errors.push('Unexpected model allocations '+JSON.stringify(results))
  if(errors.length)throw Error(errors.join(' | '))
  return results
 }

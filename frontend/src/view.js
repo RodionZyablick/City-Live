@@ -207,12 +207,12 @@ function mount(root, city, media) {
     $('#exploreEstate').dataset.to = String(sceneStops[id])
     $('#caption small').textContent = place.caption
     $('#caption h2').textContent = place.title
-    stage.setAttribute('aria-label', place.title + ', інтерактивний 3D-ескіз')
+    stage.setAttribute('aria-label', place.title + ', інтерактивна 3D-модель')
     $('#story').dataset.panel = place.id === 'altanka' ? 'history' : place.id
     spots = place.details.map((item, i) => {
       const el = document.createElement('button')
       el.className = 'spot'
-      el.textContent = String(i + 1).padStart(2, '0')
+      el.textContent = String(i + 1)
       el.title = item.title
       el.setAttribute('aria-label', item.title)
       el.onclick = () => detail(i)
@@ -274,7 +274,7 @@ function mount(root, city, media) {
         const { view, search } = viewer.frame(w, h, annotations, panel.open, (camera) => {
           camera.minutes = minutesNow
           camera.sunDisk = sunDisk
-          render.draw(camera, illumination, viewer.model, compose)
+          building(!render.draw(camera, illumination, viewer.model, compose))
         })
         picker.search(view, time === 3, search)
       }
@@ -288,7 +288,10 @@ function mount(root, city, media) {
     interactive = active
     if (mapOpacity < 1) {
       loadCover(scene)
-      if (p >= sceneStops[scene] - 0.13) loadCover(scene + 1)
+      if (p >= sceneStops[scene] - 0.13) {
+        loadCover(scene + 1)
+        if (scene + 1 < models.length) render.warm(models[scene + 1])
+      }
     }
     selectScene(scene)
     // A short orbit settles into the user's saved camera. It never mutates
@@ -308,11 +311,15 @@ function mount(root, city, media) {
     $('#story').hidden = scene > 0 && !active
     $('#exploreEstate').hidden = scene === 0 || active
     $('#compareEstate').hidden = scene !== 1 || !active
-    const cover = covers[frame.photo]?.naturalWidth ? frame.cover : 0
-    const heroOpacity = scene === 0 && ready ? 1 - fade : 0
+    let cover = covers[frame.photo]?.naturalWidth ? frame.cover : 0
+    let heroOpacity = scene === 0 && ready ? 1 - fade : 0
     if (mapOpacity < 1 && cover < 1 && heroOpacity < 1 && (p > 0 || ready || photo.hidden)) {
       view.sunDisk = drawSky('poltava', time, w, h, dolly.yaw)
-      render.draw(view, illumination, models[scene], compose)
+      const waiting = !render.draw(view, illumination, models[scene], compose)
+      // Hold the photograph of this landmark until its model can be shown.
+      if (waiting && scene === 0 && ready) heroOpacity = 1
+      if (waiting && scene === frame.photo && covers[scene]?.naturalWidth) cover = 1
+      building(waiting && cover < 1 && heroOpacity < 1)
     }
     if (scene === 0) {
       const crop = photoFrame(motion.matches ? 0 : t, w, h)
@@ -405,7 +412,11 @@ function mount(root, city, media) {
           ? '© ' + (frame.photo === 1 ? city.photos.house.author : scenes[frame.photo].photo.author)
           : heroOpacity > 0.5
             ? '© ' + city.photos.hero.author
-            : '3D-ескіз'
+            : '3D-модель'
+  }
+  // Never leave the previous landmark on screen under the next one's title.
+  function building(waiting) {
+    stage.classList.toggle('building', waiting)
   }
   function schedule() {
     if (!raf) raf = requestAnimationFrame(update)
@@ -669,7 +680,7 @@ function mount(root, city, media) {
       cameraId?.()
       mapController?.pause()
       if (!open) {
-        if (place) stage.setAttribute('aria-label', place.title + ', інтерактивний 3D-ескіз')
+        if (place) stage.setAttribute('aria-label', place.title + ', інтерактивна 3D-модель')
         // The hidden timeline can move as the browser focuses controls on a city map.
         // Restore its last rendered position, accounting for a changed viewport.
         trip.scrollTop = (p / end) * (trip.scrollHeight - trip.clientHeight)
@@ -1367,6 +1378,8 @@ function mount(root, city, media) {
   window.addEventListener('online', loadWeather)
   photo.onload = () => {
     ready = true
+    // The photograph is on screen, so the first model can be prepared.
+    if (!picker.active) render.warm(models[0])
     schedule()
   }
   photo.onerror = () => {

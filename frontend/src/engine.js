@@ -390,15 +390,17 @@ function createShadowMap(gl, compact) {
   return { framebuffer, resolution, depthMap, density, raw, compact }
 }
 
-function createProgram(gl, model) {
+// Start a build without asking for its result: reading any status would block
+// the page until the driver has finished. finishProgram() reads it later.
+function startProgram(gl, model) {
   const pr = gl.createProgram()
+  const shaders = []
   function compile(type, source) {
     const shader = gl.createShader(type)
     gl.shaderSource(shader, source)
     gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
     gl.attachShader(pr, shader)
-    gl.deleteShader(shader)
+    shaders.push(shader)
   }
   // Light-space coordinates depend only on the sun, so an orbit reuses the depth map.
   const lightSpace = `
@@ -607,15 +609,18 @@ function createProgram(gl, model) {
     }`,
   )
   gl.linkProgram(pr)
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr))
+  return { pr, shaders }
+}
+function finishProgram(gl, build) {
+  const { pr, shaders } = build
+  if (!shaders.length) return pr
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS))
+    throw Error(shaders.map((s) => gl.getShaderInfoLog(s)).join('') + gl.getProgramInfoLog(pr))
+  for (const shader of shaders.splice(0)) gl.deleteShader(shader)
   return pr
 }
-function renderGL(canvas, gl, model, shadow, measure) {
+function renderGL(canvas, gl, model, shadow, measure, pr) {
   const { framebuffer, resolution, depthMap } = shadow
-  // All nine city stops share the same shaders and vary only by uniforms.
-  const pr = model?.isCity
-    ? (shadow.cityProgram ??= createProgram(gl, model))
-    : createProgram(gl, model)
   gl.useProgram(pr)
   let letteringTexture
   if (!model) {
@@ -766,7 +771,6 @@ function renderGL(canvas, gl, model, shadow, measure) {
     gl.deleteVertexArray(vao)
     gl.deleteBuffer(buffer)
     if (letteringTexture) gl.deleteTexture(letteringTexture)
-    if (pr !== shadow.cityProgram) gl.deleteProgram(pr)
   }
   return paint
 }
@@ -853,12 +857,28 @@ function renderer(canvas, onRestore, measure, media, sky) {
   const models = new Map()
   const compact = canvas.clientWidth < 640
   let gl = canvas.getContext('webgl2', { antialias: true, alpha: true })
-  let shadow, software
+  let shadow, software, poll
+  // All nine city stops share the same shaders and vary only by uniforms.
+  const programs = new Map()
+  const programKey = (model) => (model?.isCity ? 'city' : model)
+  let parallel = gl?.getExtension('KHR_parallel_shader_compile')
+  function buildOf(model) {
+    const key = programKey(model)
+    if (!programs.has(key)) programs.set(key, startProgram(gl, model))
+    return programs.get(key)
+  }
+  // Without the extension the first frame of a scene waits for the driver.
+  function built({ pr, shaders }) {
+    return (
+      !parallel || !shaders.length || gl.getProgramParameter(pr, parallel.COMPLETION_STATUS_KHR)
+    )
+  }
   function release() {
     for (const paint of models.values()) paint.dispose?.()
     models.clear()
     if (shadow) {
-      if (shadow.cityProgram) gl.deleteProgram(shadow.cityProgram)
+      for (const { pr } of programs.values()) gl.deleteProgram(pr)
+      programs.clear()
       gl.deleteFramebuffer(shadow.framebuffer)
       gl.deleteTexture(shadow.depthMap)
       gl.deleteTexture(shadow.density)
@@ -870,12 +890,19 @@ function renderer(canvas, onRestore, measure, media, sky) {
   function lost(event) {
     event.preventDefault()
     models.clear()
+    programs.clear()
     shadow?.materials?.dispose()
     shadow = null
   }
+  function restored() {
+    // Extensions have to be enabled again on a restored context.
+    parallel = gl.getExtension('KHR_parallel_shader_compile')
+    onRestore()
+  }
   function dispose() {
+    clearTimeout(poll)
     canvas.removeEventListener('webglcontextlost', lost)
-    canvas.removeEventListener('webglcontextrestored', onRestore)
+    canvas.removeEventListener('webglcontextrestored', restored)
     release()
   }
   function prepare(model) {
@@ -883,8 +910,17 @@ function renderer(canvas, onRestore, measure, media, sky) {
       try {
         shadow ??= createShadowMap(gl, compact)
         shadow.materials ??= createMaterials(gl, media, sky, onRestore)
-        return renderGL(canvas, gl, model, shadow, measure)
+        const build = buildOf(model)
+        if (!built(build)) {
+          clearTimeout(poll)
+          poll = setTimeout(onRestore, 40)
+          return null
+        }
+        return renderGL(canvas, gl, model, shadow, measure, finishProgram(gl, build))
       } catch (error) {
+        // A lost context fails every call. The browser will restore it, so this
+        // must not be mistaken for a machine without WebGL.
+        if (gl.isContextLost()) return null
         console.warn(error)
         // Once a canvas has a GL context it cannot also acquire a 2D one.
         dispose()
@@ -898,13 +934,18 @@ function renderer(canvas, onRestore, measure, media, sky) {
     return software(model)
   }
   canvas.addEventListener('webglcontextlost', lost)
-  canvas.addEventListener('webglcontextrestored', onRestore)
+  canvas.addEventListener('webglcontextrestored', restored)
   return {
     get canvas() {
       return canvas
     },
+    // Let the driver build the next scene while the current one is on screen.
+    warm(model) {
+      if (gl && !gl.isContextLost()) buildOf(model)
+    },
+    // Returns false while the scene cannot be shown yet.
     draw(view, light, model, compose) {
-      if (gl?.isContextLost()) return
+      if (gl?.isContextLost()) return false
       if (!models.has(model)) {
         // Only Poltava crossfades between scenes. Other towns need one mesh at a time.
         for (const [key, paint] of models) {
@@ -912,10 +953,13 @@ function renderer(canvas, onRestore, measure, media, sky) {
           paint.dispose?.()
           models.delete(key)
         }
-        models.set(model, prepare(model))
+        const paint = prepare(model)
+        if (!paint) return false
+        models.set(model, paint)
       }
       compose?.(view, model)
       models.get(model)(view, light)
+      return true
     },
     dispose,
   }
