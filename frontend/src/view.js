@@ -28,6 +28,7 @@ import { estateModel, estatePose, estateYaw, behindHouse } from './estate.js'
 import { halushkaModel, halushkaPose, halushkaYaw } from './halushka.js'
 import { museumModel, columnModel, architecturePose } from './architecture.js'
 import { journeyFrame, sceneStops, stops, end } from './journey.js'
+import { aboutProject, repository } from './about.js'
 import guide from '../../content/poltava/places.json'
 import photos from '../../content/poltava/detail-photos.json'
 
@@ -1095,8 +1096,11 @@ function mount(root, city, media) {
             .filter((place) => saved.has(place.id))
             .map((p) => placeRow(p))
             .join('') +
+          more('project', 'Про проєкт') +
           more('credits', 'Автори та джерела'),
       )
+    } else if (key === 'project') {
+      panelContent('CITYLIVE', 'Про проєкт', aboutProject + link(repository, 'Код на GitHub'))
     } else if (['halushka', 'krychevsky', 'glory'].includes(key)) {
       showSight(sightOf(key))
     } else if (key === 'credits') {

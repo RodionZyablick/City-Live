@@ -1,5 +1,6 @@
 import { cities } from './monuments/viewer.js'
 import { journal } from './secrets.js'
+import { repository } from './about.js'
 import catalog from '../../content/cities/guide.json'
 
 export function cityBrowser({
@@ -213,6 +214,7 @@ export function cityBrowser({
         action('data-share', 'Скопіювати посилання') +
         action('data-pol', 'До 3D-прогулянки Полтавою') +
         '<p class="resultCount">3D-моделі створено за фотографіями. Пропорції та оздоблення приблизні. Схему прогулянки побудовано за вулицями та доріжками OpenStreetMap. Прохід на місці не перевірено. Висоти будівель у 3D приблизні.</p>' +
+        link(repository, 'Код на GitHub') +
         '<p class="resultCount">Фото з Wikimedia Commons адаптовано для екрана. Автор і ліцензія є в описі кожного місця.</p>',
     )
   }
