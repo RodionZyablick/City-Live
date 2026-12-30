@@ -8,10 +8,10 @@ export const stone = pigment(0xd8ba93, 1),
   limestone = pigment(0xead6ae, 1),
   cream = pigment(0xf4d39b, 13),
   brick = pigment(0xc07855, 2),
-  copper = pigment(0x579677, 3),
+  copper = pigment(0x5d8878, 3),
   slate = pigment(0x475666, 9),
   glass = pigment(0x243547, 4),
-  gold = pigment(0xffbf39, 5),
+  gold = pigment(0xf3ac3e, 5),
   bronze = pigment(0x4b786d, 15),
   paving = pigment(0xc7b49d, 7),
   oak = pigment(0x88512f, 8),
@@ -57,7 +57,7 @@ const surface = `
     vec2 ribs=(abs(n.z)>abs(n.x)?p.xy:p.zy)*vec2(2.,.73);
     float fade=1.-smoothstep(.18,.95,max(fwidth(ribs.x),fwidth(ribs.y)));
     if(scanned){
-      vec3 patina=material==3.?vec3(.64,1.16,1.14):vec3(.83,.93,1.);
+      vec3 patina=material==3.?vec3(.84,1.02,.98):vec3(.86,.93,.98);
       surface*=mix(vec3(.92),patina,smoothstep(.42,.8,plaster));
       emit=surroundings(reflect(-view,N),roughness)*(.055+.31*grazing);
     }else surface*=.93+.2*(scale-.5)+.135*(plaster-.5)+.34*grazing-.21*seam(ribs)*fade;
@@ -99,7 +99,7 @@ const surface = `
        float leaf=grain(vec3(floor(sheets),.87));
        float clarity=1.-smoothstep(.08,.38,max(fwidth(sheets.x),fwidth(sheets.y)));
        surface*=1.+clarity*(.09*(leaf-.5)-.104*seam(sheets));
-       emit=emit*.52+vec3(1.,.75,.32)*(horizonColor*.58+vec3(.18,.13,.07)*night);
+       emit=emit*.52+vec3(1.,.69,.31)*(horizonColor*.58+vec3(.18,.13,.07)*night);
     }else emit=horizonColor*(.065+.22*grazing);
     polish=material==5.?1.36:.45;
   }else if(material==8.){
@@ -365,21 +365,25 @@ function studio(lite, parts) {
     beam([x, y, z], [x, y + h * 0.7, z], h * 0.065, h * 0.061, walnut)
     const colors = [0x365e3e, 0x517638, 0x6b8a43, 0x355b32, 0x77984b]
     const leaf = (i) => pigment(colors[i % colors.length], 6)
-    oval([x, y + h * 0.62, z], [r, h * 0.37, r], leaf(0), { sides: 7, rows: 5, rough: 0.22 })
+    oval([x, y + h * 0.62, z], [r, h * 0.37, r], leaf(0), {
+      sides: lite ? 7 : 10,
+      rows: lite ? 5 : 7,
+      rough: 0.22,
+    })
     if (!lite)
       circle(broad ? 9 : 5, (a, i) => {
         const u = x + sin(a) * r * 0.63,
           v = z + cos(a) * r * 0.63
         const height = 0.46 + 0.4 * rng()
         oval([u, y + h * height, v], [r * 0.63, h * 0.174, r * 0.65], leaf(i + 1), {
-          sides: 6,
-          rows: 4,
-          rough: 0.42,
+          sides: 9,
+          rows: 6,
+          rough: 0.3,
         })
         if (broad) beam([x, y + h * 0.26, z], [u, y + h * height, v], 0.08, 0.08, walnut)
         // Small offset sprays break up the silhouette and cast dappled shadows.
         // A separate stream keeps the planting plan unchanged on low detail.
-        for (let j = 0; j < (h > 3 ? 14 : 6); j++) {
+        for (let j = 0; j < (h > 3 ? 34 : 14); j++) {
           const angle = a + scatter() * 3.9 - 1.95
           const slope = scatter() * 2.7 - 1.15
           const dx = sin(angle),
@@ -387,7 +391,7 @@ function studio(lite, parts) {
           const bx = u + r * 0.6 * dx * cos(slope),
             by = y + h * (height + 0.17 * sin(slope)),
             bz = v + r * 0.6 * dz * cos(slope)
-          const w = r * (0.062 + 0.121 * scatter())
+          const w = r * (0.055 + 0.1 * scatter())
           const s = w * (0.28 + scatter())
           quad(
             [bx - dx * w, by - s, bz - dz * w],

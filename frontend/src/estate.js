@@ -233,6 +233,7 @@ export function estateGeometry(lite = false, parts = [], motion = {}) {
     }
   })
   part('Garden foliage')
+  const scatter = seeded(7703)
   for (const [{point},length] of gardens){
     const stems = Math.floor(length * (lite ? 1.06 : 3.6))
     for(let j=0;j<stems;j++){
@@ -240,10 +241,26 @@ export function estateGeometry(lite = false, parts = [], motion = {}) {
       const z=(random()-.5)*.72
       const height = .32+random()*.37
       const width = lite?.62:.38
-      bud(point(x,height*.6,z),[width,height*.61,width*.9],leaf[Math.floor(random()*leaf.length)])
-      if(!lite) {
-        bud(point(x+.06,height*.69,z+.18),[.207,height*.54,.237],leaf[Math.floor(random()*leaf.length)])
-        bud(point(x-.093,height*.79,z-.14),[.232,height*.51,.214],leaf[Math.floor(random()*leaf.length)])
+      if (lite) bud(point(x, height * 0.6, z), [width, height * 0.61, width * 0.9], leaf[j % leaf.length])
+      else {
+        // Arching blades around the stem, with the upper side facing the sky.
+        for (let i = 0; i < 15; i++) {
+          const a = i * 2.4 + scatter() * 0.8
+          const reach = 0.15 + scatter() * 0.24,
+            rise = height * (0.62 + scatter() * 0.62)
+          const u = Math.sin(a),
+            v = Math.cos(a)
+          const half = 0.034 + scatter() * 0.034
+          const at = (r, side, h) => point(x + u * r + v * side, h, z + v * r - u * side)
+          quad(
+            at(0.02, 0, 0.13),
+            at(reach * 0.55, half, 0.13 + rise * 0.72),
+            at(reach, 0, 0.13 + rise * (0.7 + scatter() * 0.3)),
+            at(reach * 0.55, -half, 0.13 + rise * 0.72),
+            leaf[(i + j) % leaf.length],
+            0.82 + scatter() * 0.24,
+          )
+        }
       }
       if(random()>.38) {
         const color=bloom[Math.floor(random()*bloom.length)]

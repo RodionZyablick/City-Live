@@ -6,7 +6,8 @@ async page=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   const click=s=>page.locator(s).first().click()
   const snap=async name=>{await page.waitForTimeout(380);await page.screenshot({path:name+'.jpg',quality:92})}
-  const step=async n=>page.locator('.progress b',{hasText:String(n).padStart(2,'0')}).waitFor()
+  // Phones hide the step counter over the map, so only its value is checked.
+  const step=async n=>page.locator('.progress b',{hasText:String(n).padStart(2,'0')}).waitFor({state:'attached'})
   await page.setViewportSize({width:1360,height:820})
   await click('#toMap')
   await click('.pin[aria-label^="04"]')

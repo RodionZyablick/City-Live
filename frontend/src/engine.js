@@ -325,8 +325,8 @@ const lights = [
     name: 'День',
     sky: ['#3679a4', '#b2d7e2', '#f7f1d7', '#91a968', '#365435'],
     sun: [0.67, 1, 0.4],
-    tint: [1.05, 1, 0.89],
-    shade: [0.48, 0.57, 0.675],
+    tint: [1.26, 1.17, 0.99],
+    shade: [0.545, 0.585, 0.635],
   },
   {
     name: 'Захід',
@@ -507,8 +507,8 @@ function startProgram(gl, model) {
       float grit=texture(density,p*.87).r;
       float mineral=${model?.mineral ?? '1.'};
       float erosion=.45*plaster+.32*scale+.23*grit+.051*(1.-smoothstep(.1,.8,p.y));
-      float chip=smoothstep(.711,.758,erosion)*mineral;
-      float edge=(smoothstep(.677,.708,erosion)-smoothstep(.718,.758,erosion))*mineral;
+      float chip=smoothstep(.735,.782,erosion)*mineral;
+      float edge=(smoothstep(.701,.732,erosion)-smoothstep(.742,.782,erosion))*mineral;
       float depth=mineral*(.005*plaster+.003*scale+.0024*grit)-.011*chip+.002*edge;
       vec3 dx=dFdx(p),dy=dFdy(p);
       vec3 tx=cross(dy,N),ty=cross(N,dx);
@@ -526,7 +526,7 @@ function startProgram(gl, model) {
       float occlusion=1.;
       float flecks=grain(floor(p*86.))-.5;
       float mottle=grain(floor(p*24.))-.5;
-      vec3 surface=c*(1.+mineral*(.104*(plaster-.5)+.127*(grit-.5))+.119*edge);
+      vec3 surface=c*(1.+mineral*(.07*(plaster-.5)+.08*(grit-.5))+.119*edge);
       surface=mix(surface,surface*vec3(.64,.56,.49)*(.86+.33*scale),chip);
       surface*=finishSample.rgb;
       float polish=.018;

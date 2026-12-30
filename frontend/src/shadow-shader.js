@@ -71,7 +71,7 @@ export const shadowShader = `
       vec2 edge=abs(q);
       float distanceToBase=roundBase?length(q)-1.:
         length(max(edge-1.,0.))+min(max(edge.x,edge.y)-1.,0.);
-      float fade=(1.-smoothstep(.04,.90,distanceToBase))*smoothstep(.0,.18,normalize(eye-p).y);
+      float fade=(1.-smoothstep(.0,.66,distanceToBase))*smoothstep(.0,.18,normalize(eye-p).y);
       fade*=1.-smoothstep(.41,.55,gl_FragCoord.y*air.z);
       if(fade<.002)return vec4(0.);
       float contact=1.-smoothstep(-.012,.14,distanceToBase);
@@ -84,7 +84,7 @@ export const shadowShader = `
       float block=edgeFade*(grain(vec3(floor(tile),.3))-.5);
       float shadow=visibility(vec3(0.,1.,0.),sun.y);
       float finish=.92+.15*weather+.22*(stone-.5)+.10*block-.16*joint;
-      vec3 paving=mix(vec3(.36,.385,.42),vec3(.48,.45,.41),weather);
+      vec3 paving=mix(vec3(.50,.50,.49),vec3(.60,.57,.52),weather);
       vec3 lit=shade*.75+tint*(.07+.67*shadow*sun.y);
       float lampsOn=0.;
       if(night>0.){
@@ -94,7 +94,7 @@ export const shadowShader = `
         }
       }
       lit+=night*vec3(.68,.32,.10)*lampsOn;
-      vec3 ground=paving*lit*finish*(1.-contact*.69);
+      vec3 ground=paving*lit*finish*(1.-contact*.5);
       float opacity=fade*(.66+.30*contact);
       return vec4(ground*opacity,opacity);
     }

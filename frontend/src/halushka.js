@@ -9,7 +9,7 @@ const bowl = pigment(0x974932, 1)
 const lip = pigment(0xbc7150, 1)
 const bronze = pigment(0x6e392c, 1)
 const umber = pigment(0x583126, 1)
-const granite = pigment(0xd5d3c8, 2)
+const granite = pigment(0xeee0c4, 2)
 const oak = pigment(0x754132, 3)
 const runner = pigment(0xab393f, 4)
 const edge = pigment(0xdca585, 4)
@@ -179,7 +179,7 @@ export function halushkaGeometry(lite = false, parts = [], motion = {}) {
       [size * (0.93 + random() * 0.12), 0.73 + random() * 0.11, 0.9],
       granite,
       {
-        power: 0.54 + random() * 0.16,
+        power: 0.68 + random() * 0.18,
         yaw: a + random() * 0.38,
         pitch: 0.09 + random() * 0.36,
         roll: (random() - 0.5) * 0.69,
@@ -254,7 +254,7 @@ const surface = `
     polish=.48;
     occlusion=.77+.23*smoothstep(1.7,3.4,p.y);
   } else if(material==2.) {
-    surface*=1.+.11*flecks+.062*mottle-.085*step(.458,flecks);
+    surface*=1.+.045*flecks+.04*mottle;
     occlusion=.62+.38*smoothstep(-.26,.88,N.y);
     glint=.1*smoothstep(.8,1.,N.y);
   } else if(material==3.) {

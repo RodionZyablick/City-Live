@@ -39,6 +39,8 @@ async page=>{
  for(const path of ['kyiv/sophia/day','odesa/odesa/sunset','lviv/opera/night']){
    await page.goto(new URL('#'+path,page.url()).href)
    await page.locator('#cityPoints .spot:visible').first().waitFor()
+   // The scene program is built in the background while the photograph is shown.
+   await page.locator('#stage:not(.building)').waitFor()
    await page.waitForTimeout(420)
    const result=await page.evaluate(()=>{
      const gl=document.querySelector('#model').getContext('webgl2')

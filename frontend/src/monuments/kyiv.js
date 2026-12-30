@@ -118,7 +118,7 @@ function golden(k) {
   cupola(k, 0, 12.43, 0, 1.45, 1.65, gold, brick, 'helmet')
 }
 
-const verdigris = pigment(0x408152, 3)
+const verdigris = pigment(0x437557, 3)
 function sophia(k) {
   const { part, box, roof, plane, bay, column, faces } = k
   k.plinth(24, 20)

@@ -3,19 +3,19 @@
 const recipes = {
   rotunda: `
     if(p.y<-.08 && abs(n.y)>.68)return vec3(6.,3.7,.91);
-    return vec3(2.,1.95,p.y<0.?.77:.31);`,
+    return vec3(2.,1.95,p.y<0.?.6:.14);`,
   city: `
     if(material==1.)return vec3(1.,3.8,.57);
     if(material==2.)return vec3(0.,3.65,.97);
     if(material==16.)return vec3(0.,3.3,.95);
-    if(material==13.)return vec3(2.,2.6,.32);
+    if(material==13.)return vec3(2.,2.6,.17);
     if(material==3.||material==9.)return vec3(4.,3.8,.6);
     if(material==5.||material==15.)return vec3(4.,2.15,.23);
     if(material==8.)return vec3(3.,1.75,.97);
     if(material==7.)return vec3(5.,3.15,.94);
     if(material==14.)return vec3(7.,3.,.86);`,
   estate: `
-    if(material==1.)return vec3(2.,1.55,.55);
+    if(material==1.)return vec3(2.,1.55,.3);
     if(material==2.||material==3.)return vec3(3.,1.62,.95);
     if(material==5.)return vec3(5.,2.25,.85);
     if(material==6.)return vec3(0.,2.5,.78);
@@ -28,7 +28,7 @@ const recipes = {
     if(material==7.)return vec3(5.,2.7,.9);
     if(material==8.)return vec3(3.,2.2,.95);`,
   bowl: `
-    if(material==2.)return vec3(2.,1.6,.46);
+    if(material==2.)return vec3(2.,1.6,.16);
     if(material==3.)return vec3(3.,2.7,.84);
     if(material==5.)return vec3(6.,2.95,.91);`,
 }
